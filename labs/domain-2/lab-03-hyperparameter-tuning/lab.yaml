@@ -1,0 +1,34 @@
+id: D2-L05-LAB
+title: Hyperparameter optimization and regularization - curves, search strategies, AMT configuration
+domain: D2
+lesson: D2-L05
+estimated_minutes: 45
+billable: false
+objectives:
+  - Diagnose under- and overfitting with a validation curve and decide if more data helps with a learning curve
+  - Compare grid search, random search and successive halving by best score and number of fits
+  - Show how L1 regularization produces sparse models while L2 shrinks weights
+  - Record every trial in output/trials.jsonl like an experiment tracker
+  - Write a SageMaker automatic model tuning (AMT) configuration for the same search space
+prerequisites:
+  - Lessons D2-L05 (and D2-L06 for experiment tracking)
+packages: [scikit-learn, pandas, numpy]
+aws_permissions: []
+steps:
+  - name: Validation curve for max_depth
+    run: python src/curves.py validation
+  - name: Learning curve
+    run: python src/curves.py learning
+  - name: Grid vs random vs successive halving
+    run: python src/search_compare.py
+  - name: L1 vs L2 regularization path
+    run: python src/regularization.py
+  - name: Write the AMT tuning configuration
+    run: python src/amt_config.py
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+expected_output: |
+  Validation AUC peaks at a moderate depth; the learning curve flattens (more data helps little).
+  Random search and successive halving reach a score close to grid search with fewer full fits.
+  L1 drives coefficients to exactly zero as C decreases; L2 keeps them all non-zero.
