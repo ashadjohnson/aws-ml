@@ -145,6 +145,24 @@ def aws_guard(main) -> int:
         return 2
 
 
+def logistic_regression(C: float = 1.0, l1: bool = False, **kwargs):
+    """LogisticRegression that works on scikit-learn before and after the 1.8+ API change.
+
+    Newer releases replace ``C``/``penalty`` with ``alpha`` (= 1/C) and ``l1_ratio``.
+    The lessons use the classic ``C`` notation; this helper translates it.
+    """
+    import inspect
+
+    from sklearn.linear_model import LogisticRegression
+
+    kwargs.setdefault("max_iter", 2000)
+    if "alpha" in inspect.signature(LogisticRegression).parameters:
+        return LogisticRegression(alpha=1.0 / C, l1_ratio=1.0 if l1 else 0.0, **kwargs)
+    if l1:
+        return LogisticRegression(C=C, penalty="l1", solver=kwargs.pop("solver", "liblinear"), **kwargs)
+    return LogisticRegression(C=C, **kwargs)
+
+
 def terraform(workdir: Path | str, *args: str, variables: dict[str, str] | None = None) -> None:
     """Run a Terraform command in ``workdir``; raises SystemExit if Terraform is missing or fails."""
     import subprocess
@@ -163,7 +181,7 @@ def terraform(workdir: Path | str, *args: str, variables: dict[str, str] | None 
 
 
 __all__ = [
-    "Checks", "OUTPUT", "aws_client", "aws_guard", "clean_outputs", "heading", "out", "read_json",
+    "Checks", "OUTPUT", "aws_client", "logistic_regression", "aws_guard", "clean_outputs", "heading", "out", "read_json",
     "resource_prefix", "table", "tags_list", "terraform", "write_json",
 ]
 
