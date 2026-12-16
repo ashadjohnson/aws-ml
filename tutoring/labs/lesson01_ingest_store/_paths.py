@@ -1,4 +1,4 @@
-"""Shared paths and helpers for the Lesson 1 lab."""
+"""Shared paths and helpers for the Lesson 1 lab. REPO_ROOT is the tutoring/ folder."""
 from __future__ import annotations
 
 import sys

@@ -32,7 +32,7 @@ Parquet (snappy, 90 daily partitions) 22.5 MB.
 * `aws s3 ls s3://$BUCKET/lesson01/parquet/ | head` shows `event_date=2026-01-01/` style prefixes.
 * In the Athena console (workgroup `mla-lab`), `SELECT * FROM mla_lab.events_parquet LIMIT 10` works.
 * `athena_compare.py` prints Parquet scanning a small fraction of CSV for Q2 and Q3, and near zero for Q1.
-* `pytest` from the repo root passes without AWS credentials.
+* `pytest` from `tutoring/` passes without AWS credentials.
 
 ## Troubleshooting
 

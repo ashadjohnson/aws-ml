@@ -13,5 +13,5 @@ for t in events_csv events_json events_parquet; do
 done
 aws s3 rm "s3://${BUCKET}/lesson01/" --recursive
 aws s3 rm "s3://${BUCKET}/athena-results/" --recursive
-rm -rf "$(dirname "$0")/../../data/lesson01"
+rm -rf "$(dirname "$0")/../../data/lesson01"  # tutoring/data/lesson01
 echo "Lesson 1 resources removed."
