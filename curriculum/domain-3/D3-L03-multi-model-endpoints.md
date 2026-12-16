@@ -258,3 +258,5 @@ Interactive: `aws-ml-course quiz D3-L03`.
 - Inference components: https://docs.aws.amazon.com/sagemaker/latest/dg/inference-components.html
 - Lambda container images: https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
 - Amazon MWAA: https://docs.aws.amazon.com/mwaa/latest/userguide/what-is-mwaa.html
+- Multi-model endpoint CloudWatch metrics (ModelCacheHit, ModelLoadingWaitTime): https://docs.aws.amazon.com/sagemaker/latest/dg/multi-model-endpoints-cloudwatch-metrics.html
+- Production variants and A/B testing: https://docs.aws.amazon.com/sagemaker/latest/dg/model-ab-testing.html
