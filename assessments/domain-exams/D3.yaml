@@ -1,0 +1,5 @@
+name: "Domain 3 exam: Deployment and Orchestration of ML and AI Workflows"
+domain: D3
+questions: 20
+minutes: 40
+task_weights: {"3.1": 37, "3.2": 30, "3.3": 33}

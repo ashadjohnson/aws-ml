@@ -1,0 +1,90 @@
+# Curated learning resources shown by `aws-ml-course resources`.
+# Each item says *why* to use it and which part of the exam it supports.
+groups:
+  - title: Exam preparation (official)
+    items:
+      - name: MLA-C02 exam guide
+        why: Authoritative list of domains, task statements, skills and in-scope services. Re-read before booking.
+        url: https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html
+      - name: MLA-C01 vs MLA-C02 comparison
+        why: Shows exactly which skills were added (GenAI, RAG, agents) and removed (Neo, BYOC) in C02.
+        url: https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/mla-02-comparison.html
+      - name: AWS Skill Builder
+        why: Official exam prep plans, practice question sets and the official practice exam.
+        url: https://skillbuilder.aws/
+      - name: AWS Well-Architected Machine Learning Lens
+        why: AWS best practices across the ML lifecycle; many scenario questions mirror its guidance.
+        url: https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/machine-learning-lens.html
+      - name: AWS Well-Architected Generative AI Lens
+        why: Best practices for FM, RAG and agent workloads (C02 additions).
+        url: https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lens.html
+
+  - title: Domain 1 - Data preparation
+    domain: D1
+    items:
+      - name: SageMaker Processing
+        why: Run pandas/scikit-learn/Spark preprocessing as managed jobs; core to tasks 1.2 and 1.3.
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html
+      - name: AWS Glue Developer Guide
+        why: Crawlers, Data Catalog, ETL jobs and Glue Data Quality (tasks 1.1-1.3).
+        url: https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html
+      - name: Amazon Athena User Guide
+        why: Serverless SQL over S3; partitioning and columnar formats for cost control.
+        url: https://docs.aws.amazon.com/athena/latest/ug/what-is.html
+      - name: SageMaker Feature Store
+        why: Online/offline feature storage, point-in-time correct training data.
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html
+      - name: SageMaker Clarify pre-training bias
+        why: Class imbalance (CI), DPL and other dataset bias metrics (task 1.3).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html
+
+  - title: Domain 2 - Model and FM development
+    domain: D2
+    items:
+      - name: SageMaker built-in algorithms
+        why: Know which built-in algorithm fits which problem and its input formats (task 2.1).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+      - name: SageMaker Automatic Model Tuning
+        why: Bayesian, random, grid and Hyperband strategies; warm start (task 2.2).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html
+      - name: Amazon Bedrock User Guide
+        why: FM selection, Knowledge Bases, customization, evaluations and Guardrails (C02 tasks 2.1-2.3).
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+      - name: Amazon SageMaker examples (GitHub)
+        why: Runnable notebooks for training, tuning, Clarify, Pipelines and inference. Start with the introductory notebooks.
+        url: https://github.com/aws/amazon-sagemaker-examples
+
+  - title: Domain 3 - Deployment and orchestration
+    domain: D3
+    items:
+      - name: SageMaker inference options
+        why: Decide between real-time, serverless, asynchronous and batch transform (task 3.1).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html
+      - name: SageMaker Pipelines
+        why: Pipeline steps, conditions, caching and Model Registry integration (task 3.3).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html
+      - name: Endpoint auto scaling
+        why: Target tracking on SageMakerVariantInvocationsPerInstance (task 3.2).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling.html
+      - name: AWS Step Functions Developer Guide
+        why: Orchestrate ML workflows with service integrations and error handling.
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html
+      - name: Terraform AWS provider
+        why: Advanced (beyond exam) - IaC used in this course's labs and projects.
+        url: https://registry.terraform.io/providers/hashicorp/aws/latest/docs
+
+  - title: Domain 4 - Operations, monitoring and security
+    domain: D4
+    items:
+      - name: SageMaker Model Monitor
+        why: Data quality, model quality, bias drift and feature attribution drift monitors (task 4.1).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html
+      - name: SageMaker security
+        why: IAM, encryption, network isolation and VPC configuration for SageMaker AI (task 4.3).
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/security.html
+      - name: Amazon Bedrock Guardrails
+        why: Content filters, denied topics, PII redaction and contextual grounding checks (C02 task 4.3).
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+      - name: Amazon CloudWatch User Guide
+        why: Metrics, alarms, Logs Insights and dashboards for ML infrastructure (task 4.2).
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html

@@ -1,0 +1,5 @@
+name: "Domain 2 exam: ML Model and Foundation Model (FM) Development"
+domain: D2
+questions: 20
+minutes: 40
+task_weights: {"2.1": 30, "2.2": 35, "2.3": 35}
