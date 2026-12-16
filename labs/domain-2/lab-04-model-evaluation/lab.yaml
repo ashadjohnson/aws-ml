@@ -1,0 +1,36 @@
+id: D2-L07-LAB
+title: Evaluate models - metrics from scratch, imbalance, cost-based thresholds, regression, explainability and bias
+domain: D2
+lesson: D2-L07
+estimated_minutes: 60
+billable: false
+objectives:
+  - Implement the confusion matrix, precision, recall, F1, ROC AUC and PR AUC by hand and verify against scikit-learn
+  - Show why accuracy misleads on imbalanced data and how class weighting changes PR AUC
+  - Choose a decision threshold that minimizes business cost
+  - Evaluate a regression model with MAE, RMSE and R squared
+  - Explain a model with permutation importance and compute post-training bias metrics (DPPL, DI, RD, AD)
+prerequisites:
+  - Lessons D2-L07, D2-L08
+packages: [scikit-learn, pandas, numpy]
+aws_permissions: []
+steps:
+  - name: Train a fraud model on imbalanced transactions
+    run: python src/train_fraud.py
+  - name: Metrics from scratch vs scikit-learn
+    run: python src/metrics_scratch.py
+  - name: Accuracy vs PR AUC vs ROC AUC, with and without class weights
+    run: python src/imbalance.py
+  - name: Cost-optimal threshold and confusion matrix
+    run: python src/threshold.py --cost-fn 500 --cost-fp 10
+  - name: Regression metrics on house prices
+    run: python src/regression.py
+  - name: Permutation importance and post-training bias; write evaluation.json
+    run: python src/explain_bias.py && python src/report.py
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+expected_output: |
+  Hand-written metrics match scikit-learn to 6 decimals.
+  A model that predicts "not fraud" for everything has ~98% accuracy and PR AUC ~0.02.
+  The cost-optimal threshold is far below 0.5 when a missed fraud costs 50x a false alarm.
