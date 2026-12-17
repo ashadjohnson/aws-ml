@@ -1,0 +1,47 @@
+id: P2
+title: Machine Learning Model Development - baselines, tuning, cost-based evaluation and a model card
+domain: D2
+domains: [D2]
+estimated_minutes: 120
+billable: false
+objectives:
+  - Compare baselines (majority class, logistic regression, random forest, gradient boosting) with the right metric for a 2%-positive problem
+  - Log every run with parameters, metrics and a data hash so results are reproducible
+  - Tune hyperparameters with random search and early stopping, and judge gains against noise
+  - Choose a decision threshold from business costs on validation and evaluate once on the test set
+  - Check calibration, permutation importance and subgroup behaviour
+  - Write a model card and register the model version for approval
+  - "[Advanced] Run the same tuning with SageMaker Automatic Model Tuning and built-in XGBoost"
+prerequisites:
+  - Domain 2 lessons (D2-L01 to D2-L08) and labs D2-L02-LAB, D2-L05-LAB, D2-L07-LAB
+  - Capstone P1 (optional; P2 rebuilds P1's data if it is missing)
+  - "Optional AWS step: uv sync --extra sagemaker, MLA_SAGEMAKER_ROLE_ARN, MLA_BUCKET"
+packages: [scikit-learn, pandas, numpy, joblib, sagemaker (optional AWS step)]
+aws_permissions:
+  - sagemaker:CreateHyperParameterTuningJob, sagemaker:CreateTrainingJob, sagemaker:Describe*, sagemaker:ListTrainingJobsForHyperParameterTuningJob
+  - s3:PutObject, s3:GetObject on MLA_BUCKET; iam:PassRole on the SageMaker execution role
+steps:
+  - name: Prepare data (reuse Capstone 1 splits or rebuild them)
+    run: python src/prepare_data.py
+  - name: Train and compare four baselines (experiment-logged)
+    run: python src/baselines.py
+  - name: Random-search tuning with early stopping (24 trials)
+    run: python src/tune.py
+  - name: Final evaluation - cost-based threshold, test metrics, calibration, importance, subgroups
+    run: python src/evaluate.py
+  - name: Write the model card and register the version (PendingManualApproval)
+    run: python src/model_card.py
+  - name: "[Advanced] SageMaker Automatic Model Tuning with built-in XGBoost (8 jobs)"
+    run: python src/sagemaker_tuning_aws.py
+    aws: true
+    billable: true
+    creates: ["8 SageMaker training jobs on ml.m5.large, 2 in parallel (~25 minutes, about $0.30); training data in MLA_BUCKET/p2/"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/cleanup_aws.py
+expected_output: |
+  Baselines: gradient boosting best (validation PR-AUC ~0.26, ROC-AUC ~0.92); majority class PR-AUC ~0.015.
+  Tuning: best trial ~0.29 PR-AUC (within noise of the baseline: 34 validation frauds).
+  Test: PR-AUC ~0.52; the cost-optimal threshold (~0.68) costs less than t=0.5 and far less than flagging nothing.
+  Model card in output/model_card.md; version 1 registered as PendingManualApproval.

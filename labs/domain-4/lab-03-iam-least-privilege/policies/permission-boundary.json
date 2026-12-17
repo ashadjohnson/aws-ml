@@ -1,0 +1,7 @@
+{"Version": "2012-10-17",
+ "Statement": [
+  {"Sid": "MLWorkloadsOnly", "Effect": "Allow",
+   "Action": ["sagemaker:*", "s3:GetObject", "s3:PutObject", "s3:ListBucket", "kms:Decrypt", "kms:GenerateDataKey",
+              "logs:*", "cloudwatch:PutMetricData", "iam:PassRole"], "Resource": "*"},
+  {"Sid": "NeverDeleteModels", "Effect": "Deny", "Action": ["sagemaker:DeleteModelPackage*", "s3:DeleteObject"], "Resource": "*"}
+ ]}

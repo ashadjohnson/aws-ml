@@ -1,0 +1,79 @@
+{
+  "Comment": "Start the SageMaker retraining pipeline when new monthly data lands (or on schedule), poll it to completion and notify. ${...} placeholders are filled by Terraform templatefile() or by orchestration.py.",
+  "StartAt": "HasNewObject",
+  "TimeoutSeconds": 21600,
+  "States": {
+    "HasNewObject": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.detail.object.key", "IsPresent": true, "Next": "StartPipelineForObject"}],
+      "Default": "StartPipelineDefault"
+    },
+    "StartPipelineForObject": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:sagemaker:startPipelineExecution",
+      "Parameters": {
+        "PipelineName": "${pipeline_name}",
+        "ClientRequestToken.$": "$$.Execution.Name",
+        "PipelineParameters": [{"Name": "InputData", "Value.$": "States.Format('s3://{}/{}', $.detail.bucket.name, $.detail.object.key)"}]
+      },
+      "ResultSelector": {"arn.$": "$.PipelineExecutionArn"},
+      "ResultPath": "$.pipeline",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["SageMaker.SageMakerException", "States.Timeout"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "Next": "WaitForPipeline"
+    },
+    "StartPipelineDefault": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:sagemaker:startPipelineExecution",
+      "Parameters": {"PipelineName": "${pipeline_name}", "ClientRequestToken.$": "$$.Execution.Name"},
+      "ResultSelector": {"arn.$": "$.PipelineExecutionArn"},
+      "ResultPath": "$.pipeline",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["SageMaker.SageMakerException", "States.Timeout"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "Next": "WaitForPipeline"
+    },
+    "WaitForPipeline": {"Type": "Wait", "Seconds": 300, "Next": "DescribePipeline"},
+    "DescribePipeline": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:sagemaker:describePipelineExecution",
+      "Parameters": {"PipelineExecutionArn.$": "$.pipeline.arn"},
+      "ResultSelector": {"status.$": "$.PipelineExecutionStatus"},
+      "ResultPath": "$.poll",
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "Next": "PipelineDone"
+    },
+    "PipelineDone": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.poll.status", "StringEquals": "Executing", "Next": "WaitForPipeline"},
+        {"Variable": "$.poll.status", "StringEquals": "Succeeded", "Next": "NotifySuccess"}
+      ],
+      "Default": "NotifyFailure"
+    },
+    "NotifySuccess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {"TopicArn": "${topic_arn}", "Subject": "Fraud model retrained - a version awaits approval",
+                     "Message.$": "States.Format('Pipeline execution {} succeeded. Review the new model package in ${model_package_group}.', $.pipeline.arn)"},
+      "ResultPath": null,
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Next": "Done"
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {"TopicArn": "${topic_arn}", "Subject": "Fraud model retraining failed", "Message.$": "States.JsonToString($)"},
+      "ResultPath": null,
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Next": "Failed"
+    },
+    "Failed": {"Type": "Fail", "Error": "RetrainingFailed", "Cause": "The pipeline failed, stopped or could not start; see the SNS message"},
+    "Done": {"Type": "Succeed"}
+  }
+}

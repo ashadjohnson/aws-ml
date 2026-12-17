@@ -1,0 +1,57 @@
+# Each question: which policies apply, the request, and the expected decision (Allow / ExplicitDeny / ImplicitDeny).
+- id: q1
+  ask: Can the scoped training role read the curated churn data?
+  identity: [scoped-execution-role]
+  request: {action: s3:GetObject, resource: "arn:aws:s3:::mla-data-111122223333/curated/churn/part-0.parquet"}
+  expected: Allow
+- id: q2
+  ask: Can the scoped training role read raw data with PII?
+  identity: [scoped-execution-role]
+  request: {action: s3:GetObject, resource: "arn:aws:s3:::mla-data-111122223333/raw/customers.csv"}
+  expected: ImplicitDeny
+- id: q3
+  ask: Can it upload a model artifact WITHOUT SSE-KMS?
+  identity: [scoped-execution-role]
+  request: {action: s3:PutObject, resource: "arn:aws:s3:::mla-models-111122223333/churn/model.tar.gz",
+            context: {"s3:x-amz-server-side-encryption": "AES256"}}
+  expected: ExplicitDeny
+- id: q4
+  ask: Can it upload a model artifact WITH SSE-KMS?
+  identity: [scoped-execution-role]
+  request: {action: s3:PutObject, resource: "arn:aws:s3:::mla-models-111122223333/churn/model.tar.gz",
+            context: {"s3:x-amz-server-side-encryption": "aws:kms"}}
+  expected: Allow
+- id: q5
+  ask: Can it pass its training role to EC2 instead of SageMaker?
+  identity: [scoped-execution-role]
+  request: {action: iam:PassRole, resource: "arn:aws:iam::111122223333:role/mla-sagemaker-training",
+            context: {"iam:PassedToService": "ec2.amazonaws.com"}}
+  expected: ImplicitDeny
+- id: q6
+  ask: With the broad policy, can the role delete a model package? (no boundary)
+  identity: [broad-execution-role]
+  request: {action: sagemaker:DeleteModelPackage, resource: "arn:aws:sagemaker:us-east-1:111122223333:model-package/churn-model/3"}
+  expected: Allow
+- id: q7
+  ask: Same request, but the role has the permission boundary attached
+  identity: [broad-execution-role]
+  boundary: permission-boundary
+  request: {action: sagemaker:DeleteModelPackage, resource: "arn:aws:sagemaker:us-east-1:111122223333:model-package/churn-model/3"}
+  expected: ExplicitDeny
+- id: q8
+  ask: Broad policy + boundary - can the role change a bucket policy? (allowed by identity, not by the boundary)
+  identity: [broad-execution-role]
+  boundary: permission-boundary
+  request: {action: s3:PutBucketPolicy, resource: "arn:aws:s3:::mla-models-111122223333"}
+  expected: ImplicitDeny
+- id: q9
+  ask: Can an anonymous internet user download a model from the public bucket policy?
+  resource_policy: bucket-policy-public
+  principal: anonymous
+  request: {action: s3:GetObject, resource: "arn:aws:s3:::mla-models-111122223333/churn/model.tar.gz"}
+  expected: Allow
+- id: q10
+  ask: Does the action name match case-insensitively (S3:getobject)?
+  identity: [scoped-execution-role]
+  request: {action: S3:getobject, resource: "arn:aws:s3:::mla-data-111122223333/curated/churn/part-1.parquet"}
+  expected: Allow

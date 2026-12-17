@@ -1,0 +1,35 @@
+id: D1-L04-LAB
+title: Clean and validate data - profiling, validation rules, fit/apply cleaning, outlier detection
+domain: D1
+lesson: D1-L04
+estimated_minutes: 50
+billable: false
+objectives:
+  - Profile a dirty dataset (missing values, duplicates, inconsistent categories, impossible values, outliers)
+  - Express data-quality expectations as executable validation rules (like Glue Data Quality / Deequ)
+  - Clean with fit/apply separation so training statistics are reused at inference time
+  - Compare z-score, IQR and Isolation Forest outlier detection against known injected outliers
+  - Produce a machine-readable quality report
+prerequisites:
+  - Lesson D1-L04
+packages: [pandas, numpy, scikit-learn]
+aws_permissions: []
+steps:
+  - name: Create the raw dataset and profile it
+    run: python src/make_raw.py && python src/profile_data.py
+  - name: Run validation rules on raw data (failures expected)
+    run: python src/check_rules.py output/raw.csv --report output/validation_raw.json
+  - name: Fit cleaning on the training period, apply to train and test, re-validate
+    run: python src/run_cleaning.py && python src/check_rules.py output/clean_test.csv --report output/validation_clean.json --strict
+  - name: Compare outlier detectors
+    run: python src/outliers.py
+  - name: Write the quality report
+    run: python src/report.py
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+expected_output: |
+  Raw data fails several rules (completeness, uniqueness, allowed values, ranges).
+  Cleaned test data passes every rule using statistics fitted on the training period only.
+  Log-space IQR recovers all injected usage outliers with far fewer false alarms than raw IQR;
+  compare precision/recall of z-score and Isolation Forest and explain the differences.

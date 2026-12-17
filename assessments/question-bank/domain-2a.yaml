@@ -1,0 +1,511 @@
+# Domain 2 (part A): lessons D2-L01 to D2-L05.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D2-001
+  domain: D2
+  task: '2.1'
+  objective: Frame business problems as ML tasks
+  topic: problem-framing
+  services: [Amazon SageMaker]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L01]
+  question: |
+    A retailer wants to predict how many units of each product will sell next week in each store. Which ML problem
+    type is this?
+  options:
+    A: Anomaly detection
+    B: Clustering
+    C: Binary classification
+    D: Regression (time-series forecasting)
+  answer: D
+  explanation: |
+    The target is a continuous quantity over time, so this is a regression problem, specifically time-series
+    forecasting.
+  why_wrong:
+    A: Anomaly detection flags unusual records rather than predicting future values.
+    B: Clustering groups unlabeled records; there is a numeric target here.
+    C: Binary classification predicts one of two classes, not a quantity.
+  concept: Continuous target over time means forecasting (regression).
+  references:
+  - https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/ml-problem-framing.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+
+- id: D2-002
+  domain: D2
+  task: '2.1'
+  objective: Decide when ML is not the right tool
+  topic: problem-framing
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L01]
+  question: |
+    A bank must approve wire transfers above $10,000 only when two named managers sign off, as required by a
+    written regulation. A stakeholder asks for an ML model to make this decision. What should the ML engineer
+    recommend?
+  options:
+    A: Use clustering to group transfers
+    B: Implement the rule deterministically in application logic; ML adds no value for a fixed, fully specified rule
+    C: Train a binary classifier on historical approvals
+    D: Fine-tune a foundation model to read the regulation for each transfer
+  answer: B
+  explanation: |
+    When the decision is fully specified by explicit rules and must be exactly auditable, deterministic code is
+    cheaper, more accurate and easier to audit than a probabilistic model.
+  why_wrong:
+    A: Clustering finds groups; it does not enforce a regulation.
+    C: A classifier can only approximate a rule that is already exact, and introduces errors.
+    D: An FM adds cost, latency and non-determinism to a fixed rule.
+  concept: Use ML for patterns that are hard to specify, not for fixed rules.
+  references:
+  - https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/ml-problem-framing.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+
+- id: D2-003
+  domain: D2
+  task: '2.1'
+  objective: Choose unsupervised approaches
+  topic: unsupervised-learning
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D2-L01, D2-L03]
+  question: |
+    A company has no labeled data. Which TWO goals can be addressed with unsupervised SageMaker built-in algorithms?
+    (Choose TWO.)
+  options:
+    A: Segment customers into groups with similar behavior using K-Means
+    B: Score unusual sensor readings with Random Cut Forest
+    C: Predict churn probability with XGBoost
+    D: Predict next month's revenue with Linear Learner
+    E: Classify support tickets into known categories with BlazingText supervised mode
+  answer: [A, B]
+  explanation: |
+    K-Means clusters unlabeled data and Random Cut Forest assigns anomaly scores without labels.
+  why_wrong:
+    C: XGBoost churn prediction is supervised and needs churn labels.
+    D: Linear Learner regression needs labeled historical revenue.
+    E: Supervised text classification needs labeled categories.
+  concept: K-Means (segmentation) and RCF (anomalies) work without labels.
+  references:
+  - https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/ml-problem-framing.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+
+- id: D2-004
+  domain: D2
+  task: '2.1'
+  objective: Choose algorithms for tabular data
+  topic: algorithm-selection
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L02]
+  question: |
+    A team has 2 million rows of tabular data with mixed numeric and categorical features, non-linear interactions
+    and some missing values. They need strong accuracy with modest tuning. Which algorithm is the BEST first choice?
+  options:
+    A: K-Nearest Neighbors with no feature scaling
+    B: A single shallow decision tree
+    C: XGBoost (gradient-boosted trees)
+    D: Linear regression with no interaction terms
+  answer: C
+  explanation: |
+    Gradient-boosted trees capture non-linearities and interactions, handle missing values natively and are the
+    usual baseline-to-beat for tabular data.
+  why_wrong:
+    A: KNN scales poorly to millions of rows and is distorted by unscaled features.
+    B: One shallow tree underfits complex interactions.
+    D: A linear model without interactions cannot capture the non-linear patterns.
+  concept: Gradient-boosted trees are the default strong choice for tabular data.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost_hyperparameters.html
+
+- id: D2-005
+  domain: D2
+  task: '2.2'
+  objective: Interpret tree model behavior
+  topic: tree-models
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: troubleshooting
+  lessons: [D2-L02]
+  question: |
+    A random forest has 0.99 training accuracy and 0.78 validation accuracy. Which change MOST directly reduces the
+    gap?
+  options:
+    A: Increase max_depth to unlimited
+    B: Limit tree depth or raise min_samples_leaf
+    C: Reduce the number of trees to 1
+    D: Remove the validation set and train on all data
+  answer: B
+  explanation: |
+    The gap shows overfitting (high variance). Constraining tree complexity with depth or leaf-size limits makes
+    each tree generalize better.
+  why_wrong:
+    A: Deeper trees overfit more.
+    C: A single tree loses the variance reduction that averaging many trees provides.
+    D: Removing validation hides the problem; it does not fix overfitting.
+  concept: Large train/validation gap means overfitting; constrain complexity.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost_hyperparameters.html
+
+- id: D2-006
+  domain: D2
+  task: '2.1'
+  objective: Pick neural architectures by data type
+  topic: deep-learning
+  services: [Amazon SageMaker]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L02]
+  question: |
+    Which architecture is the natural first choice for classifying images of manufactured parts as defective or not?
+  options:
+    A: K-Means on file names
+    B: Linear regression on raw pixel values
+    C: A convolutional neural network, typically fine-tuned from a pretrained model
+    D: A recurrent network over image rows only
+  answer: C
+  explanation: |
+    CNNs (or vision transformers) learn spatial features, and transfer learning from pretrained weights works well
+    with limited labeled images.
+  why_wrong:
+    A: File names carry no visual information and K-Means is unsupervised.
+    B: A linear model on raw pixels cannot learn spatial patterns well.
+    D: Treating image rows as a sequence ignores 2D structure; it is not the standard approach.
+  concept: Images point to CNNs or vision transformers with transfer learning.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost_hyperparameters.html
+
+- id: D2-007
+  domain: D2
+  task: '2.1'
+  objective: Prefer AI services when they fit
+  topic: ai-services
+  services: [Amazon Comprehend, Amazon Rekognition, Amazon Transcribe, Amazon Textract]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L03]
+  question: |
+    A company needs to detect the sentiment of customer emails in English. It has no ML team and wants the
+    LEAST development effort. Which option fits BEST?
+  options:
+    A: Amazon Comprehend sentiment analysis
+    B: Fine-tune a large language model on SageMaker
+    C: Train a BlazingText model on labeled emails
+    D: Amazon Rekognition
+  answer: A
+  explanation: |
+    Comprehend provides pretrained sentiment analysis through an API call, with no training or ML expertise
+    required.
+  why_wrong:
+    B: Fine-tuning an LLM is far more effort and cost than needed.
+    C: Training a custom model requires labeled data and ML work.
+    D: Rekognition analyzes images and video, not email text.
+  concept: Use managed AI services when a pretrained capability meets the need.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-automate-model-development.html
+
+- id: D2-008
+  domain: D2
+  task: '2.1'
+  objective: Match built-in algorithms to problems
+  topic: built-in-algorithms
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D2-L03]
+  question: |
+    Which TWO pairings of business problem and SageMaker built-in algorithm are correct? (Choose TWO.)
+  options:
+    A: Translate text between languages - K-Means
+    B: Recommend items from sparse user-item interactions - Factorization Machines
+    C: Forecast demand for thousands of related products - DeepAR
+    D: Detect objects and their bounding boxes in images - Linear Learner
+    E: Group news articles into topics without labels - XGBoost
+  answer: [B, C]
+  explanation: |
+    DeepAR learns one global model across many related time series; Factorization Machines model pairwise
+    interactions in sparse, high-dimensional data such as click or rating matrices.
+  why_wrong:
+    A: K-Means clusters vectors; translation uses sequence-to-sequence models or Amazon Translate.
+    D: Object detection uses the Object Detection algorithm (or a CV model), not Linear Learner.
+    E: Unlabeled topic discovery uses LDA or NTM; XGBoost is supervised.
+  concept: Know the signature use case of each built-in algorithm.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-automate-model-development.html
+
+- id: D2-009
+  domain: D2
+  task: '2.1'
+  objective: Use JumpStart and Autopilot
+  topic: automl-jumpstart
+  services: [Amazon SageMaker JumpStart, Amazon SageMaker Autopilot]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L03]
+  question: |
+    A business analyst has a CSV of customer records with a churn label and wants a deployable model plus an
+    explanation of which features matter, without writing code. Which option fits BEST?
+  options:
+    A: SageMaker Autopilot (AutoML in SageMaker Canvas or Studio)
+    B: Amazon Comprehend custom entity recognition
+    C: A custom PyTorch training script with distributed data parallel
+    D: SageMaker JumpStart to fine-tune a large language model
+  answer: A
+  explanation: |
+    Autopilot explores preprocessing, algorithms and hyperparameters for tabular data, produces a leaderboard and
+    explainability report, and can deploy the best candidate, all without code.
+  why_wrong:
+    B: Entity recognition extracts terms from text; it does not predict churn from tabular data.
+    C: A custom script requires coding and ML expertise.
+    D: JumpStart offers pretrained and foundation models; fine-tuning an LLM is not suited to tabular churn.
+  concept: Autopilot for no-code tabular AutoML with explainability.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-automate-model-development.html
+
+- id: D2-010
+  domain: D2
+  task: '2.2'
+  objective: Use script mode and environment variables
+  topic: script-mode
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: troubleshooting
+  lessons: [D2-L04]
+  question: |
+    A training job completes successfully, but no model.tar.gz appears in the output S3 path. The script saves the
+    model to /tmp/model.joblib. What should be changed?
+  options:
+    A: Write the model to /opt/ml/input/data/train
+    B: Save the model under the directory in SM_MODEL_DIR (/opt/ml/model)
+    C: Enable network isolation
+    D: Increase the job's MaxRuntimeInSeconds
+  answer: B
+  explanation: |
+    SageMaker packages everything in /opt/ml/model (exposed as SM_MODEL_DIR) into model.tar.gz and uploads it to
+    the output path when the job ends. Files elsewhere are discarded.
+  why_wrong:
+    A: The input channel directory is for training data and is not uploaded as the model artifact.
+    C: Network isolation affects outbound calls, not artifact upload.
+    D: The job already completed; runtime was not the issue.
+  concept: Only /opt/ml/model becomes the model artifact.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-training.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/frameworks.html
+
+- id: D2-011
+  domain: D2
+  task: '2.2'
+  objective: Reduce training cost with Spot
+  topic: managed-spot-training
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L04]
+  question: |
+    A 20-hour training job runs weekly on GPU instances and can tolerate delays. The team wants to cut cost by up
+    to 70-90% without losing progress if capacity is reclaimed. What should they do?
+  options:
+    A: Use SageMaker Savings Plans for a single weekly job without checkpointing
+    B: Enable managed Spot training with checkpointing to S3 (checkpoint_s3_uri) and set MaxWaitTimeInSeconds
+    C: Switch to the largest On-Demand instance to finish faster
+    D: Use Spot instances without checkpoints
+  answer: B
+  explanation: |
+    Managed Spot training uses spare capacity at a large discount. With checkpoints written to S3, an interrupted
+    job resumes from the last checkpoint instead of starting over. MaxWaitTimeInSeconds bounds total waiting time.
+  why_wrong:
+    A: Savings Plans give a smaller discount in exchange for a commitment and do not address progress on interruption.
+    C: Larger On-Demand instances cost more per hour; the saving is not comparable.
+    D: Without checkpoints, each interruption restarts the 20-hour job from scratch.
+  concept: Spot + checkpointing for interruptible, delay-tolerant training.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-training.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/frameworks.html
+
+- id: D2-012
+  domain: D2
+  task: '2.2'
+  objective: Choose distributed training strategies
+  topic: distributed-training
+  services: [Amazon SageMaker]
+  difficulty: hard
+  type: multiple-choice
+  lessons: [D2-L04]
+  question: |
+    A 30-billion-parameter model does not fit in the memory of a single GPU, even with batch size 1. Which approach
+    is required?
+  options:
+    A: Data parallelism with more instances
+    B: Model parallelism (sharding the model's layers or tensors across GPUs, for example with SageMaker model parallelism
+      or FSDP)
+    C: Increase the learning rate
+    D: Use Pipe mode for input data
+  answer: B
+  explanation: |
+    When the model itself does not fit on one device, its parameters, gradients and optimizer state must be split
+    across devices. Data parallelism replicates the whole model on every GPU, so it cannot help.
+  why_wrong:
+    A: Data parallelism copies the full model to each GPU, which still does not fit.
+    C: The learning rate does not change memory usage.
+    D: Input mode affects data loading, not model memory.
+  concept: Model too big -> model parallel; data too big/slow -> data parallel.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-training.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/frameworks.html
+
+- id: D2-013
+  domain: D2
+  task: '2.2'
+  objective: Choose a hyperparameter search strategy
+  topic: hyperparameter-tuning
+  services: [Amazon SageMaker Automatic Model Tuning]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L05]
+  question: |
+    Each training run costs about $40 and the team can afford roughly 30 runs to tune 6 continuous hyperparameters.
+    Which SageMaker Automatic Model Tuning strategy is MOST efficient?
+  options:
+    A: Manual tuning of one hyperparameter at a time
+    B: Random search with 1,000 jobs
+    C: Grid search over 5 values per hyperparameter
+    D: Bayesian optimization
+  answer: D
+  explanation: |
+    Bayesian optimization uses the results of previous jobs to choose promising configurations, which suits small,
+    expensive budgets.
+  why_wrong:
+    A: One-at-a-time tuning misses interactions and is slow.
+    B: 1,000 jobs exceeds the 30-run budget.
+    C: A 5-value grid over 6 parameters is 15,625 runs, far beyond the budget (and grid supports only categorical values
+      in AMT).
+  concept: Bayesian for small expensive budgets; random or Hyperband for large parallel budgets.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html
+
+- id: D2-014
+  domain: D2
+  task: '2.2'
+  objective: Stop poor trials early
+  topic: hyperparameter-tuning
+  services: [Amazon SageMaker Automatic Model Tuning]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L05]
+  question: |
+    A tuning job for a deep-learning model wastes budget on configurations that are clearly worse after a few
+    epochs. Which AMT feature MOST directly saves this cost?
+  options:
+    A: Using logarithmic scaling for the learning rate
+    B: Warm start from a previous tuning job
+    C: The Hyperband strategy (or early stopping set to Auto), which stops underperforming training jobs early
+    D: Increasing MaxParallelTrainingJobs
+  answer: C
+  explanation: |
+    Hyperband allocates resources adaptively and stops poor trials early based on intermediate metrics; early
+    stopping does the same for other strategies.
+  why_wrong:
+    A: Log scaling improves how the range is searched, not when trials stop.
+    B: Warm start reuses knowledge from earlier tuning; it does not stop current bad trials.
+    D: More parallel jobs speeds the search but does not reduce wasted epochs.
+  concept: Hyperband / early stopping cut wasted training on poor configurations.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html
+
+- id: D2-015
+  domain: D2
+  task: '2.3'
+  objective: Diagnose bias and variance from learning curves
+  topic: bias-variance
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: troubleshooting
+  lessons: [D2-L05]
+  question: |
+    Training and validation loss are both high and close together, and adding more training data does not help.
+    What is the BEST next step?
+  options:
+    A: Apply more aggressive dropout
+    B: Add stronger L2 regularization
+    C: Collect even more training data
+    D: Increase model capacity or add more informative features (the model is underfitting)
+  answer: D
+  explanation: |
+    High, similar train and validation loss is high bias (underfitting). The model needs more capacity or better
+    features; more data and more regularization do not help bias.
+  why_wrong:
+    A: Dropout is regularization and also reduces effective capacity.
+    B: More regularization reduces capacity further and worsens underfitting.
+    C: The curves already show extra data does not help.
+  concept: Underfitting needs capacity or features; overfitting needs regularization or data.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html
+
+- id: D2-016
+  domain: D2
+  task: '2.2'
+  objective: Choose regularization
+  topic: regularization
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L05]
+  question: |
+    A linear model on 5,000 features overfits, and the team also wants it to ignore irrelevant features by driving
+    their weights to exactly zero. Which regularization fits BEST?
+  options:
+    A: Increasing the learning rate
+    B: Removing the bias term
+    C: L1 (lasso) regularization
+    D: L2 (ridge) regularization
+  answer: C
+  explanation: |
+    L1 penalizes absolute weights and produces sparse solutions, setting many weights exactly to zero, which acts
+    as feature selection.
+  why_wrong:
+    A: Learning rate affects optimization speed and stability, not sparsity.
+    B: The intercept has nothing to do with feature selection.
+    D: L2 shrinks weights toward zero but rarely makes them exactly zero.
+  concept: L1 gives sparsity; L2 gives smooth shrinkage.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html
+
+- id: D2-017
+  domain: D2
+  task: '2.2'
+  objective: Order a tuning workflow
+  topic: hyperparameter-tuning
+  services: [Amazon SageMaker Automatic Model Tuning]
+  difficulty: medium
+  type: ordering
+  lessons: [D2-L05]
+  question: |
+    Order the steps to run and use a SageMaker Automatic Model Tuning job.
+  options:
+    A: Define hyperparameter ranges and the objective metric with its regex
+    B: Deploy or register the best training job's model
+    C: Launch the tuning job with a strategy and max jobs
+    D: Make the training script emit the objective metric in its logs
+  answer: [D, A, C, B]
+  explanation: |
+    The script must log the metric; the tuner is configured with ranges and a metric definition that parses it; the
+    tuning job runs; then the best job's artifact is registered or deployed.
+  why_wrong: {}
+  concept: Metric emitted -> ranges and metric regex -> tune -> use the best model.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html

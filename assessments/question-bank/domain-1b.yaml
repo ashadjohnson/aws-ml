@@ -1,0 +1,575 @@
+# Domain 1 (part B): lessons D1-L06 to D1-L10.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D1-017
+  domain: D1
+  task: '1.2'
+  objective: Encode categorical features
+  topic: feature-encoding
+  services: [Amazon SageMaker Data Wrangler]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D1-L06]
+  question: |
+    A zip_code feature has 30,000 distinct values. One-hot encoding makes the training matrix too wide for a
+    linear model. Which encoding is MOST appropriate while keeping predictive signal?
+  options:
+    A: Target (mean) encoding fitted on training folds only, with smoothing
+    B: One-hot encoding and then training on a larger instance
+    C: Dropping the zip_code feature
+    D: Label encoding the zip codes as integers 1 to 30,000 for the linear model
+  answer: A
+  explanation: |
+    Target encoding replaces each category with a smoothed average of the label, producing one dense column. It
+    must be fitted out-of-fold on training data to avoid leaking the label.
+  why_wrong:
+    B: A larger instance does not fix 30,000 sparse columns or the overfitting risk on rare codes.
+    C: Dropping it discards a potentially strong location signal.
+    D: Integer codes impose a fake order and distance that a linear model will treat as meaningful.
+  concept: High-cardinality categories suit target or hashing encoding, fitted without leakage.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-concepts.html
+
+- id: D1-018
+  domain: D1
+  task: '1.2'
+  objective: Use SageMaker Feature Store online and offline stores
+  topic: feature-store
+  services: [Amazon SageMaker Feature Store]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L06]
+  question: |
+    A fraud model needs the same customer features for low-latency real-time inference and for building
+    point-in-time correct training sets from history. Which design meets both needs?
+  options:
+    A: Recompute all features inside the endpoint container on each request
+    B: Store features in CSV files in S3 and read them at inference time
+    C: A feature group with only the online store, and training reads the online store
+    D: A Feature Store feature group with both the online store and the offline store enabled
+  answer: D
+  explanation: |
+    The online store serves the latest record per ID in milliseconds; the offline store in S3 keeps every version
+    with event times so you can build point-in-time correct datasets (for example with Athena).
+  why_wrong:
+    A: Recomputing at inference risks training-serving skew and adds latency.
+    B: Reading S3 objects per request is too slow and does not guarantee consistent features.
+    C: The online store holds only the latest value per record, so history for training is lost.
+  concept: Online store for latest-value serving; offline store for historical, point-in-time training data.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-concepts.html
+
+- id: D1-019
+  domain: D1
+  task: '1.3'
+  objective: Prevent leakage with point-in-time joins
+  topic: data-leakage
+  services: [Amazon SageMaker Feature Store, Amazon Athena]
+  difficulty: hard
+  type: troubleshooting
+  lessons: [D1-L06, D1-L09]
+  question: |
+    A churn model reaches 0.95 AUC offline but 0.68 in production. Training rows were built by joining each label
+    (churned on date D) with the customer's latest feature snapshot taken at export time. What is the MOST likely
+    cause?
+  options:
+    A: The validation set was too large
+    B: The model is underfitting
+    C: The production endpoint uses a different instance type
+    D: Label leakage, because features recorded after date D were joined to the labels
+  answer: D
+  explanation: |
+    Joining the latest snapshot lets features such as "support calls in the last 30 days" include events after the
+    churn date, information unavailable at prediction time. Use a point-in-time (as-of) join on event time.
+  why_wrong:
+    A: A large validation set makes the estimate more reliable, not inflated.
+    B: Underfitting would show low offline scores too, not a large offline/online gap.
+    C: Instance type affects latency and cost, not predictive accuracy.
+  concept: Offline scores far above production usually mean leakage; use point-in-time joins.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-concepts.html
+
+- id: D1-020
+  domain: D1
+  task: '1.2'
+  objective: Select features and reduce dimensionality
+  topic: feature-selection
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D1-L06]
+  question: |
+    A dataset has 2,000 features, many correlated, and the model overfits. Which TWO actions reduce dimensionality
+    in a sound way? (Choose TWO.)
+  options:
+    A: Add polynomial interaction features
+    B: Duplicate the most important features
+    C: Remove one feature from each pair with correlation above 0.95
+    D: Select features by their correlation with the label computed on the test set
+    E: Apply PCA fitted on the training data
+  answer: [C, E]
+  explanation: |
+    PCA projects correlated features onto fewer components; dropping near-duplicate correlated features removes
+    redundancy. Both reduce variance without using test data.
+  why_wrong:
+    A: Interactions increase the number of features and the overfitting risk.
+    B: Duplicating features adds redundancy and does nothing for overfitting.
+    D: Selecting with the test set leaks it into model design and inflates the evaluation.
+  concept: Fit dimensionality reduction on training data only.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-concepts.html
+
+- id: D1-021
+  domain: D1
+  task: '1.2'
+  objective: Label data efficiently with Ground Truth
+  topic: data-labeling
+  services: [Amazon SageMaker Ground Truth]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L07]
+  question: |
+    A team must label 500,000 product images into 40 classes and wants to reduce labeling cost without lowering
+    label quality. Which Ground Truth feature helps MOST?
+  options:
+    A: Increase the task time limit for workers
+    B: Assign each image to only one worker with no review
+    C: Use a private workforce for all images
+    D: Automated data labeling (active learning), which labels confident items with a model and sends the rest to humans
+  answer: D
+  explanation: |
+    Automated data labeling trains a model on human labels and auto-labels the items it is confident about, sending
+    only uncertain items to people. On large datasets it can cut labeling cost substantially.
+  why_wrong:
+    A: A longer time limit does not reduce how many items are labeled.
+    B: One unreviewed annotation per item reduces quality; consolidation of multiple annotators improves it.
+    C: The workforce type controls who labels and data confidentiality, not how many items need human labels.
+  concept: Ground Truth active learning reduces human labeling volume.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sms-automated-labeling.html
+
+- id: D1-022
+  domain: D1
+  task: '1.2'
+  objective: Choose the workforce and consolidation
+  topic: data-labeling
+  services: [Amazon SageMaker Ground Truth, Amazon Augmented AI]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D1-L07]
+  question: |
+    Medical images containing protected health information must be labeled by the hospital's own radiologists.
+    Which Ground Truth workforce should be used?
+  options:
+    A: Amazon Mechanical Turk
+    B: A private workforce made up of the hospital's employees
+    C: A vendor workforce from AWS Marketplace chosen at random
+    D: No workforce; use automated labeling only
+  answer: B
+  explanation: |
+    Private workforces restrict tasks to your own people (for example via Cognito or OIDC), which is required for
+    sensitive data and when domain experts must label.
+  why_wrong:
+    A: Mechanical Turk is a public workforce and must not receive PHI.
+    C: Vendors can be used under agreements, but the requirement is the hospital's own radiologists.
+    D: Automated labeling still needs an initial human-labeled set and cannot replace expert review here.
+  concept: Private workforce for confidential data and expert labelers.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sms-automated-labeling.html
+
+- id: D1-023
+  domain: D1
+  task: '1.3'
+  objective: Add human review to low-confidence predictions
+  topic: human-review
+  services: [Amazon Augmented AI, Amazon Textract]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D1-L07]
+  question: |
+    An insurance company extracts fields from claim forms with Amazon Textract. Fields with confidence below 85%
+    must be reviewed by a person before payment. Which service implements this with the LEAST custom code?
+  options:
+    A: SageMaker Ground Truth automated data labeling
+    B: Amazon Augmented AI (A2I) with a human loop activated by a confidence threshold
+    C: Amazon Comprehend custom classification
+    D: AWS Step Functions with a Wait state of 24 hours
+  answer: B
+  explanation: |
+    A2I has a built-in integration with Textract that starts a human review loop when conditions such as a
+    confidence threshold are met, and stores reviewed results in S3.
+  why_wrong:
+    A: Ground Truth labels training datasets; it is not a production review loop for predictions.
+    C: Comprehend classifies text; it does not route low-confidence Textract fields to reviewers.
+    D: A Wait state only delays; you would still have to build the review UI and routing.
+  concept: A2I = human review of ML predictions in production.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sms-automated-labeling.html
+
+- id: D1-024
+  domain: D1
+  task: '1.3'
+  objective: Measure pre-training bias
+  topic: pretraining-bias
+  services: [Amazon SageMaker Clarify]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D1-L08]
+  question: |
+    Before training a loan model, an engineer wants to know whether the dataset has far fewer records for
+    applicants over 60 than for other age groups. Which SageMaker Clarify pre-training metric measures this?
+  options:
+    A: Disparate Impact (DI) of predictions
+    B: Class Imbalance (CI)
+    C: Accuracy Difference (AD)
+    D: Difference in Positive Proportions in Labels (DPL)
+  answer: B
+  explanation: |
+    Class Imbalance compares the number of members of the facet (age over 60) with the rest of the dataset. It
+    measures representation, not outcomes.
+  why_wrong:
+    A: Disparate impact on predictions is a post-training metric; it needs a model.
+    C: Accuracy difference is a post-training metric comparing model accuracy across groups.
+    D: DPL compares the rate of positive labels between groups, not how many records each group has.
+  concept: CI = representation; DPL = label outcome gap; post-training metrics need predictions.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-bias-metric-class-imbalance.html
+
+- id: D1-025
+  domain: D1
+  task: '1.3'
+  objective: Mitigate bias in data
+  topic: bias-mitigation
+  services: [Amazon SageMaker Clarify]
+  difficulty: hard
+  type: scenario
+  lessons: [D1-L08]
+  question: |
+    Clarify reports a large DPL for a gender facet in a hiring dataset: historical positive labels are much rarer for
+    one group. Class Imbalance is small. What is the MOST appropriate first step?
+  options:
+    A: Ignore it because Class Imbalance is small
+    B: Remove the gender column and assume the bias is gone
+    C: Investigate how the historical labels were produced and consider relabeling, reweighting or collecting data, then
+      retest
+    D: Oversample the under-represented gender until the record counts are equal
+  answer: C
+  explanation: |
+    DPL measures a gap in label outcomes. With balanced representation, the labels themselves may encode historical
+    bias, so the fix targets the label process (review, relabel, reweight) rather than record counts.
+  why_wrong:
+    A: Small CI only says representation is fine; DPL shows outcome bias that still needs action.
+    B: Proxies such as names, hobbies or zip codes can still carry the bias after the column is dropped.
+    D: Record counts are already balanced (CI is small); oversampling does not change the label gap.
+  concept: Different bias metrics point to different root causes and mitigations.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-bias-metric-class-imbalance.html
+
+- id: D1-026
+  domain: D1
+  task: '1.3'
+  objective: Protect sensitive data during preparation
+  topic: pii-compliance
+  services: [Amazon Macie, Amazon Comprehend, AWS Glue]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D1-L08]
+  question: |
+    A team must find and remove personal data from free-text support tickets in S3 before using them for training.
+    Which TWO services help? (Choose TWO.)
+  options:
+    A: Amazon Macie to discover S3 objects that contain sensitive data
+    B: Amazon Rekognition to detect faces in the text
+    C: AWS Shield to block PII
+    D: Amazon Polly to read tickets aloud for manual review
+    E: Amazon Comprehend PII detection to locate and redact PII entities in the text
+  answer: [A, E]
+  explanation: |
+    Macie discovers and classifies sensitive data across S3 buckets; Comprehend detects PII entities in text and can
+    return offsets for redaction.
+  why_wrong:
+    B: Rekognition analyzes images and video, not text tickets.
+    C: Shield protects against DDoS attacks; it has nothing to do with PII in data.
+    D: Polly converts text to speech; it does not find or remove PII.
+  concept: Macie = find sensitive data in S3; Comprehend = detect PII entities in text.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-bias-metric-class-imbalance.html
+
+- id: D1-027
+  domain: D1
+  task: '1.3'
+  objective: Split data correctly for time series
+  topic: data-splitting
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L09]
+  question: |
+    A demand-forecasting model is trained on three years of daily sales. The engineer shuffles all rows and uses a
+    random 80/20 split. Validation error is excellent, but forecasts for next month are poor. What should change?
+  options:
+    A: Shuffle the data twice before splitting
+    B: Use a time-based split, training on earlier dates and validating on the most recent period
+    C: Use stratified random sampling by product
+    D: Increase the validation split to 40%
+  answer: B
+  explanation: |
+    Random splits let the model see future days around each validation day, which leaks temporal information.
+    Validation must mimic production: train on the past, evaluate on a later period (or use rolling-origin folds).
+  why_wrong:
+    A: Shuffling more does nothing about the temporal leakage.
+    C: Stratification still mixes future and past rows.
+    D: A larger random split keeps the same leakage.
+  concept: Time series need chronological splits.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost_hyperparameters.html
+
+- id: D1-028
+  domain: D1
+  task: '1.3'
+  objective: Handle class imbalance
+  topic: class-imbalance
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D1-L09]
+  question: |
+    A fraud dataset has 0.3% positive cases. Which TWO techniques address the imbalance appropriately? (Choose TWO.)
+  options:
+    A: Evaluate the model by accuracy
+    B: Oversample positives before splitting into train and test
+    C: Oversample positives (for example SMOTE) in the training split only
+    D: Remove most positive examples to simplify the problem
+    E: Set XGBoost scale_pos_weight to roughly (negatives / positives)
+  answer: [C, E]
+  explanation: |
+    Class weighting and resampling of the training split help the model learn the minority class. Test data must
+    keep its natural distribution so metrics reflect production.
+  why_wrong:
+    A: A model that predicts "not fraud" always is 99.7% accurate; use PR-AUC, recall and precision.
+    B: Resampling before the split puts synthetic copies of training positives into the test set and inflates metrics.
+    D: Removing positives makes the minority class even rarer.
+  concept: Resample or weight on training data only; evaluate on the real distribution.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost_hyperparameters.html
+
+- id: D1-029
+  domain: D1
+  task: '1.3'
+  objective: Keep groups together across splits
+  topic: data-splitting
+  services: [Amazon SageMaker]
+  difficulty: hard
+  type: troubleshooting
+  lessons: [D1-L09]
+  question: |
+    A model predicts patient readmission. Each patient has many visits. A random row-level split yields 0.93 AUC,
+    but performance on a new hospital's patients is 0.71. What is the MOST likely flaw in the evaluation?
+  options:
+    A: Visits from the same patient appear in both train and test; the split should group by patient
+    B: The test set should have been oversampled
+    C: The model needs more hyperparameter tuning
+    D: AUC is not a valid metric for binary classification
+  answer: A
+  explanation: |
+    When one patient's visits are in both splits, the model can memorize patient-specific patterns and the test set
+    no longer represents unseen patients. Use a group-aware split (for example GroupKFold by patient).
+  why_wrong:
+    B: Oversampling the test set distorts the evaluation rather than fixing the leakage.
+    C: Tuning on a leaky split optimizes for the wrong target.
+    D: AUC is a standard binary classification metric.
+  concept: Split by entity when rows are not independent.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/xgboost_hyperparameters.html
+
+- id: D1-030
+  domain: D1
+  task: '1.2'
+  objective: Chunk documents for retrieval
+  topic: rag-chunking
+  services: [Amazon Bedrock Knowledge Bases]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L10]
+  question: |
+    A RAG assistant over long policy manuals often answers with partial information because relevant rules span
+    section boundaries. Chunks are 200 tokens with no overlap. Which change is MOST likely to help?
+  options:
+    A: Remove the document titles from the chunks
+    B: Reduce chunks to 50 tokens
+    C: Use larger chunks with overlap, or hierarchical / semantic chunking that respects section structure
+    D: Increase the model temperature
+  answer: C
+  explanation: |
+    Overlap and structure-aware chunking keep related sentences together so retrieval returns complete context.
+    Bedrock Knowledge Bases supports fixed-size with overlap, hierarchical and semantic chunking.
+  why_wrong:
+    A: Titles add useful context to chunks; removing them hurts retrieval.
+    B: Smaller chunks split rules further and lose more context.
+    D: Temperature affects generation randomness, not what is retrieved.
+  concept: Chunking strategy determines whether retrieved context is complete.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking-parsing.html
+
+- id: D1-031
+  domain: D1
+  task: '1.1'
+  objective: Choose a vector store
+  topic: vector-stores
+  services: [Amazon OpenSearch Serverless, Amazon Aurora PostgreSQL, Amazon S3 Vectors]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D1-L10]
+  question: |
+    A team already runs Amazon Aurora PostgreSQL for its application and wants to add semantic search over 2 million
+    embeddings with SQL filtering on existing tables, without adding another database service. What should it use?
+  options:
+    A: Amazon Redshift Spectrum over CSV files
+    B: Amazon ElastiCache for Memcached
+    C: Amazon DynamoDB with a scan per query
+    D: The pgvector extension in Aurora PostgreSQL
+  answer: D
+  explanation: |
+    pgvector adds a vector type and approximate nearest-neighbor indexes (HNSW, IVFFlat) to PostgreSQL, so vector
+    search runs next to relational data and SQL filters, and it is a supported Bedrock Knowledge Bases store.
+  why_wrong:
+    A: Spectrum queries S3 data with SQL but has no nearest-neighbor vector search.
+    B: Memcached is a key-value cache without vector similarity search.
+    C: Scanning a table per query is slow and costly and DynamoDB has no native ANN index.
+  concept: pgvector when you already run PostgreSQL; OpenSearch or S3 Vectors for dedicated vector search.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking-parsing.html
+
+- id: D1-032
+  domain: D1
+  task: '1.2'
+  objective: Keep embeddings consistent
+  topic: embeddings
+  services: [Amazon Bedrock, Amazon Titan Text Embeddings]
+  difficulty: hard
+  type: troubleshooting
+  lessons: [D1-L10]
+  question: |
+    After switching the query embedding model from Titan Text Embeddings V1 to V2, retrieval quality collapses
+    even though the documents did not change. What is the cause?
+  options:
+    A: The vector index needs a larger instance
+    B: The chunk overlap is too large
+    C: Documents were embedded with V1 and queries with V2; vectors from different models are not comparable, so re-embed
+      the corpus
+    D: V2 does not support English text
+  answer: C
+  explanation: |
+    Each embedding model defines its own vector space (and often dimension). Queries and documents must be embedded
+    with the same model and settings; changing the model means re-indexing the corpus.
+  why_wrong:
+    A: Capacity affects latency, not whether vectors are comparable.
+    B: Overlap did not change; the model did.
+    D: Titan Text Embeddings V2 supports English and many other languages.
+  concept: Same embedding model for documents and queries; re-embed on model change.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking-parsing.html
+
+- id: D1-033
+  domain: D1
+  task: '1.3'
+  objective: Validate fine-tuning datasets
+  topic: finetuning-data
+  services: [Amazon Bedrock]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D1-L10]
+  question: |
+    An engineer prepares a JSONL dataset for supervised fine-tuning of a model in Amazon Bedrock. Which TWO checks
+    should run before starting the job? (Choose TWO.)
+  options:
+    A: Examples are sorted alphabetically
+    B: All examples are at least 100,000 tokens long
+    C: Every line is valid JSON with the prompt and completion fields the model's format requires
+    D: No duplicate or near-duplicate examples and no PII or secrets in the text
+    E: The file is converted to CSV
+  answer: [C, D]
+  explanation: |
+    Malformed lines fail the job, and duplicates or sensitive data degrade the model or create compliance risk.
+    Length must also respect the model's context limit.
+  why_wrong:
+    A: Order does not need to be alphabetical; shuffled data is fine.
+    B: Examples must fit within the model's maximum context length; extremely long examples are rejected.
+    E: Bedrock customization expects JSONL, not CSV.
+  concept: Validate format, deduplicate and scrub sensitive data before fine-tuning.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking-parsing.html
+
+- id: D1-034
+  domain: D1
+  task: '1.1'
+  objective: Plan ingestion architecture end to end
+  topic: ingestion-architecture
+  services: [Amazon Data Firehose, AWS Glue, Amazon Athena, Amazon S3]
+  difficulty: hard
+  type: ordering
+  lessons: [D1-L02, D1-L03]
+  question: |
+    Order the stages of a serverless pipeline that turns streaming JSON events into a queryable training dataset.
+  options:
+    A: Firehose buffers events and converts them to Parquet in S3
+    B: Producers send JSON events to Amazon Data Firehose
+    C: A Glue crawler (or partition projection) registers new partitions in the Data Catalog
+    D: Athena queries build the training dataset with a CTAS statement
+  answer: [B, A, C, D]
+  explanation: |
+    Events enter Firehose, are buffered and converted to Parquet in S3, partitions are registered in the catalog,
+    and Athena CTAS writes the curated training dataset.
+  why_wrong: {}
+  concept: Ingest, store columnar, catalog, query.
+  references:
+  - https://docs.aws.amazon.com/streams/latest/dev/introduction.html
+  - https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html
+
+- id: D1-035
+  domain: D1
+  task: '1.2'
+  objective: Choose a low-code tool for exploratory feature transformation
+  topic: data-wrangler
+  services: [Amazon SageMaker Data Wrangler, AWS Glue DataBrew]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D1-L05]
+  question: |
+    A data scientist wants to explore a 2 GB CSV in Amazon S3, try a few transformations (impute missing values,
+    one-hot encode two columns, scale a numeric column) visually, and export the steps to a SageMaker pipeline later.
+    Which service fits BEST with the least code?
+  options:
+    A: An Amazon EMR cluster running Apache Spark notebooks
+    B: Amazon SageMaker Data Wrangler (SageMaker Canvas data preparation)
+    C: An AWS Lambda function triggered for each S3 object
+    D: Amazon Athena CTAS queries
+  answer: B
+  explanation: |
+    Data Wrangler is the visual data preparation tool inside SageMaker. It offers built-in transforms such as
+    imputation, encoding and scaling, shows data quality insights, and exports the flow to a SageMaker Processing
+    job or pipeline step.
+  why_wrong:
+    A: EMR works at much larger scale but needs cluster management and code; it is not the least-code option.
+    C: Lambda processes events in code and has no visual transformation or export to a pipeline.
+    D: Athena SQL can reshape data, but it has no visual ML transforms and does not export to a SageMaker pipeline.
+  concept: Data Wrangler is the low-code, visual way to build and export ML data transformations in SageMaker.
+  references: [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler.html]

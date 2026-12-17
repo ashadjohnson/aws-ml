@@ -1,0 +1,44 @@
+id: D1-L03-LAB
+title: Build a data lake catalog - Glue-style schema inference, partitions and Athena cost
+domain: D1
+lesson: D1-L03
+estimated_minutes: 50
+billable: false
+objectives:
+  - Build a partitioned Parquet data lake layout (region / signup_month)
+  - Write a local "crawler" that infers a Glue table schema and partitions and emits Athena DDL
+  - Run SQL-style EDA with pandas and compute bytes scanned and Athena cost with and without pruning
+  - Optionally deploy S3 + Glue database + crawler + Athena workgroup (with a scan cutoff) with Terraform and query it
+prerequisites:
+  - Lesson D1-L03
+  - "Optional AWS steps: Terraform >= 1.5 and AWS credentials"
+packages: [pandas, pyarrow, terraform (optional)]
+aws_permissions:
+  - s3:CreateBucket, s3:PutObject, s3:GetObject, s3:ListBucket, s3:DeleteObject, s3:DeleteBucket, s3:Put*Configuration
+  - glue:CreateDatabase, glue:CreateCrawler, glue:StartCrawler, glue:GetCrawler, glue:GetTable(s), glue:Delete*
+  - iam:CreateRole, iam:PutRolePolicy, iam:AttachRolePolicy, iam:PassRole, iam:DeleteRole* (crawler role)
+  - athena:CreateWorkGroup, athena:StartQueryExecution, athena:GetQueryExecution, athena:GetQueryResults, athena:DeleteWorkGroup
+steps:
+  - name: Build the partitioned data lake
+    run: python src/build_lake.py
+  - name: Run the local crawler (schema + partitions + Athena DDL)
+    run: python src/catalog_builder.py output/lake/churn --table churn --database mla_lake
+  - name: SQL-style EDA and Athena cost simulation
+    run: python src/eda_queries.py
+  - name: Deploy S3, Glue database/crawler and Athena workgroup with Terraform, upload data, run the crawler
+    run: python src/deploy_aws.py
+    aws: true
+    billable: true
+    creates: ["S3 bucket + Glue database + Glue crawler + IAM role + Athena workgroup (crawler run ≈ $0.07, queries < $0.01)"]
+  - name: Query the table with Athena (workgroup enforces a 100 MB scan cutoff)
+    run: python src/athena_query.py
+    aws: true
+    creates: ["Athena query results in the lab bucket"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean terraform/.terraform terraform/terraform.tfstate terraform/terraform.tfstate.backup terraform/.terraform.lock.hcl
+  aws: python src/destroy_aws.py
+expected_output: |
+  output/glue_table.json with 10 columns, 2 partition keys (region, signup_month) and ~90 partitions.
+  output/athena_ddl.sql with CREATE EXTERNAL TABLE ... PARTITIONED BY ... STORED AS PARQUET.
+  Partition-pruned queries scan a small fraction of the bytes of unpruned ones.

@@ -1,0 +1,60 @@
+id: P4
+title: MLOps - automated retraining, model registry, Step Functions and EventBridge, CI/CD and prompt regression
+domain: D3
+domains: [D3, D4]
+estimated_minutes: 150
+billable: false
+objectives:
+  - Build a retraining pipeline (data quality, preprocessing, training, evaluation, condition, registration) with lineage
+  - Gate registration with champion/challenger evaluation on the same holdout, and stop on schema changes and label bugs
+  - Use a model registry with manual approval and approval events
+  - Orchestrate retraining with EventBridge rules and a Step Functions state machine that starts and polls a SageMaker Pipeline
+  - Run CI checks (unit tests, container-script tests, Terraform guardrails, secret scan) and a release with staging, smoke tests and a production approval gate
+  - "(C02) Block a prompt change that regresses on format, PII or prompt injection with a prompt regression suite"
+  - "[Advanced] Deploy the stack with Terraform and run the real SageMaker Pipeline from an S3 upload"
+prerequisites:
+  - Domain 3 lessons D3-L06 and D3-L07, labs D3-L06-LAB and D3-L07-LAB; Domain 4 lesson D4-L01 (drift)
+  - Capstone P3 (its inference.py is the serving code registered by the AWS pipeline)
+  - "Optional AWS steps: Terraform >= 1.5, uv sync --extra sagemaker, MLA_SAGEMAKER_ROLE_ARN; MLA_BEDROCK_MODEL_ID for the Bedrock prompt run"
+packages: [scikit-learn, pandas, numpy, pyyaml, pytest, terraform (AWS steps), sagemaker and boto3 (AWS steps)]
+aws_permissions:
+  - "Terraform: s3, sns, events, states, iam:CreateRole/PutRolePolicy/PassRole, sagemaker:CreateModelPackageGroup (and their Delete*)"
+  - sagemaker:CreatePipeline, UpdatePipeline, DeletePipeline, ListModelPackages, DeleteModelPackage; iam:PassRole on the SageMaker role
+  - s3:PutObject on the P4 bucket; states:ListExecutions; bedrock:InvokeModel (prompt suite with --aws)
+steps:
+  - name: Pipeline run for month 1 - registers v1 (PendingManualApproval)
+    run: python src/pipeline.py --month 1
+  - name: A named reviewer approves v1 (emits the approval event)
+    run: python src/registry.py approve 1 --reviewer risk-team
+  - name: Orchestration - validate the state machine, simulate 5 executions, route events through EventBridge rules
+    run: python src/orchestration.py
+  - name: "(C02) Prompt regression suite - current vs candidate prompt, with a release gate"
+    run: python src/prompt_regression.py
+  - name: Release v1 - CI checks, staging, smoke test, stop at the production gate
+    run: python src/ci_checks.py && python src/cicd.py
+  - name: Approve production for v1 and deploy
+    run: python src/cicd.py --approve-prod head-of-risk
+  - name: Month 2 - challenger vs champion, register v2, approve and release it to production
+    run: python src/pipeline.py --month 2 && python src/registry.py approve 2 --reviewer risk-team && python src/cicd.py --approve-prod head-of-risk
+  - name: Month 3 with data drift, then failure drills (label bug, schema change)
+    run: python src/pipeline.py --month 3 --inject drift && python src/pipeline.py --month 4 --inject label_bug --expect-fail && python src/pipeline.py --month 4 --inject schema --expect-fail
+  - name: "[Advanced] Terraform stack (S3, EventBridge, Step Functions, SNS, model package group) + SageMaker Pipeline definition"
+    run: python src/deploy_aws.py
+    aws: true
+    creates: ["S3 bucket, SNS topic, 2 EventBridge rules, Step Functions state machine, model package group, 2 IAM roles, SageMaker Pipeline (all ~$0 idle)"]
+  - name: "[Advanced] Upload month 5 - EventBridge starts Step Functions, which runs the SageMaker Pipeline"
+    run: python src/upload_month_aws.py --month 5
+    aws: true
+    billable: true
+    creates: ["2 Processing jobs + 1 Training job on ml.m5.large (~15 minutes, about $0.05); a model package version"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean terraform/.terraform terraform/terraform.tfstate terraform/terraform.tfstate.backup terraform/.terraform.lock.hcl
+  aws: python src/destroy_aws.py
+expected_output: |
+  Month 1: v1 registered (PR-AUC ~0.26). Month 2: challenger ~0.47 beats champion v1 ~0.43 on the same holdout; v2 released.
+  Month 3 (drift): PSI alerts on log_amount, distance_km, far_from_home, merchant_online; challenger beats the champion and is registered as v3 (left pending for you).
+  Drills: label bug fails at Condition (PR-AUC ~0.02); renamed column fails at DataQuality.
+  Orchestration: state machine valid; 5/5 simulated executions as expected; only Approved events reach CI/CD.
+  Prompt regression: v1 passes 6/6; v2 is BLOCKED (PII leaks, injection followed, not JSON).
+  CI: 6/6 checks; production goes v1 -> v2 with v1 kept for rollback.

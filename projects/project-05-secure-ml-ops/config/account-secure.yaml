@@ -1,0 +1,42 @@
+# The same account after the fixes. posture_check.py should find nothing.
+iam:
+  sagemaker_execution_role:
+    managed_policies: []
+    inline_actions: ["s3:GetObject", "s3:PutObject", "s3:ListBucket", "kms:Decrypt", "kms:GenerateDataKey",
+                     "logs:CreateLogStream", "logs:PutLogEvents", "cloudwatch:PutMetricData", "ecr:BatchGetImage",
+                     "ecr:GetDownloadUrlForLayer", "ecr:GetAuthorizationToken"]
+  app_invoke_policy:
+    actions: ["sagemaker:InvokeEndpoint"]
+    resources: ["arn:aws:sagemaker:us-east-1:111122223333:endpoint/mla-academy-p3-fraud"]
+kms:
+  endpoint_volume_key: alias/mla-academy-p5
+  data_capture_key: alias/mla-academy-p5
+  artifact_bucket_key: alias/mla-academy-p5
+  key_rotation: true
+network:
+  endpoint_vpc: {subnets: [private-a, private-b], security_groups: [sg-endpoint]}
+  training_network_isolation: true
+  inter_container_encryption: true
+  vpc_endpoints: [sagemaker.runtime, sagemaker.api, s3, logs, monitoring, kms, sts]
+s3:
+  artifact_bucket:
+    deny_insecure_transport: true
+    block_public_access: true
+    versioning: true
+logging:
+  cloudtrail:
+    enabled: true
+    multi_region: true
+    log_file_validation: true
+    data_events_on_model_bucket: true
+    cloudwatch_logs: true
+    metric_filters: [EndpointConfigChanged, KeyDeletionScheduled, TrailStopped]
+monitoring:
+  data_capture_percent: 20
+  data_quality_schedule: true
+  model_quality_schedule: true
+  ground_truth_labels: true
+  alarms: [ModelLatency, Invocation5XXErrors, feature_baseline_drift]
+operations:
+  autoscaling: true
+  deployment_auto_rollback_alarms: [Invocation5XXErrors, ModelLatency]

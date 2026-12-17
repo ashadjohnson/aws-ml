@@ -1,0 +1,41 @@
+id: D3-L06-LAB
+title: Build an ML pipeline with a quality gate, step caching, a model registry and an experiment log
+domain: D3
+lesson: D3-L06
+estimated_minutes: 60
+billable: false
+objectives:
+  - Run a process -> train -> evaluate -> condition -> register pipeline with parameters, like SageMaker Pipelines
+  - See step caching skip unchanged steps when only a downstream parameter changes
+  - Register model versions with metrics and approval status in a local model registry
+  - Approve a version and resolve "latest approved" the way a deployment pipeline would
+  - Watch the quality gate route a weak model to a FailStep
+  - Optionally render the equivalent SageMaker pipeline definition and create (upsert) it without executing it
+prerequisites:
+  - Lessons D3-L06 (and D2-L06, D3-L08)
+packages: [scikit-learn, pandas, numpy, boto3 (optional AWS step)]
+aws_permissions:
+  - sagemaker:CreatePipeline, sagemaker:UpdatePipeline, sagemaker:DescribePipeline, sagemaker:DeletePipeline, sagemaker:AddTags
+  - iam:PassRole on the pipeline execution role
+steps:
+  - name: Run the pipeline (AucThreshold=0.60, MaxIter=300, an over-trained model)
+    run: python src/pipeline.py --auc-threshold 0.60 --max-iter 300
+  - name: Rerun with MaxIter=50 (process step is a cache hit; the smaller model generalizes better)
+    run: python src/pipeline.py --auc-threshold 0.60 --max-iter 50
+  - name: Approve the best version and resolve the latest approved model
+    run: python src/registry.py approve --best && python src/registry.py list && python src/registry.py latest-approved
+  - name: Raise the threshold to 0.95 (condition fails, FailStep)
+    run: python src/pipeline.py --auc-threshold 0.95 --max-iter 300 --expect-fail
+  - name: Render the SageMaker pipeline definition and upsert it (no execution)
+    run: python src/sagemaker_pipeline.py
+    aws: true
+    creates: ["SageMaker pipeline definition {prefix}-churn-training (no jobs run; definitions are free)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/sagemaker_pipeline.py --delete
+expected_output: |
+  Run 1 executes all steps and registers version 1 (PendingManualApproval).
+  Run 2 reports "Process: cache hit" and registers version 2 with a higher AUC (about 0.68 vs 0.65).
+  The best version becomes Approved; latest-approved returns it.
+  Run 4 stops at the FailStep "BelowThreshold" and registers nothing.

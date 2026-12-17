@@ -1,0 +1,42 @@
+id: D3-L01-LAB
+title: Package a model for SageMaker hosting - inference handlers, model.tar.gz, local container contract
+domain: D3
+lesson: D3-L01
+estimated_minutes: 50
+billable: false
+objectives:
+  - Train and save a scikit-learn preprocessing + model pipeline as one artifact
+  - Package model.tar.gz with code/inference.py and code/requirements.txt the way the SageMaker scikit-learn container expects
+  - Unit-test model_fn, input_fn, predict_fn and output_fn without any server
+  - Serve the model locally with /ping and /invocations and call it with CSV, JSON and a bad content type
+  - Optionally deploy to a real-time endpoint, invoke it, and delete it in the same step
+prerequisites:
+  - Lessons D3-L01 (and D2-L04 for the training contract)
+  - "Optional AWS step: `uv pip install -e '.[sagemaker]'` and MLA_SAGEMAKER_ROLE_ARN"
+packages: [scikit-learn, pandas, joblib, sagemaker (optional)]
+aws_permissions:
+  - sagemaker:CreateModel, CreateEndpointConfig, CreateEndpoint, DescribeEndpoint, DeleteEndpoint, DeleteEndpointConfig, DeleteModel
+  - sagemaker:InvokeEndpoint, iam:PassRole on the execution role
+  - s3:CreateBucket, s3:PutObject, s3:GetObject, s3:DeleteObject, s3:DeleteBucket
+steps:
+  - name: Train and save the churn pipeline
+    run: python src/train_save.py
+  - name: Package model.tar.gz and inspect it
+    run: python src/package.py
+  - name: Unit-test the inference handlers
+    run: python src/test_handlers.py
+  - name: Start the local /ping + /invocations server and call it
+    run: python src/serve_smoke.py
+  - name: Deploy a real-time endpoint (ml.m5.large), invoke it, delete it
+    run: python src/deploy_endpoint.py
+    aws: true
+    billable: true
+    creates: ["SageMaker model, endpoint config and endpoint {prefix}-d3l01 on ml.m5.large (~$0.12/hour, deleted at the end of the step)", "S3 bucket with model.tar.gz"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/cleanup_aws.py
+expected_output: |
+  model.tar.gz contains model.joblib, code/inference.py and code/requirements.txt.
+  All handler tests pass. GET /ping -> 200; POST /invocations with CSV and JSON -> probabilities;
+  an unsupported content type -> HTTP 415 with an error message.

@@ -1,0 +1,26 @@
+# Example CI workflow for Capstone 4. It is NOT active here: to use it, copy it to .github/workflows/ in your own
+# repository. It runs the same checks as `python src/ci_checks.py` and never touches AWS.
+name: p4-mlops-ci
+on:
+  pull_request:
+    paths: ["projects/project-04-mlops/**"]
+  push:
+    branches: [main]
+    paths: ["projects/project-04-mlops/**"]
+permissions:
+  contents: read
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/project-04-mlops
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - run: uv sync
+      - run: uv run python src/ci_checks.py
+      - run: uv run python src/prompt_regression.py   # prints the candidate prompt's gate verdict

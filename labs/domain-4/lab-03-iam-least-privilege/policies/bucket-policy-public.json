@@ -1,0 +1,7 @@
+{"Version": "2012-10-17",
+ "Statement": [
+  {"Sid": "ShareTheModels", "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject",
+   "Resource": "arn:aws:s3:::mla-models-111122223333/*"},
+  {"Sid": "LetTheTeamWrite", "Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::111122223333:root"},
+   "NotAction": "s3:DeleteBucket", "Resource": ["arn:aws:s3:::mla-models-111122223333", "arn:aws:s3:::mla-models-111122223333/*"]}
+ ]}

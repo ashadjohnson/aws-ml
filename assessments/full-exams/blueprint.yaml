@@ -1,0 +1,18 @@
+# Full-length practice exam blueprint (MLA-C02 standard format).
+# Questions are drawn from the question bank in proportion to the official
+# domain weights (28/24/24/24), using largest-remainder allocation, so a
+# 65-question exam has 18/16/16/15 questions (D1/D2/D3/D4) give or take one.
+# The real exam has 50 scored + 15 unscored questions; every practice question
+# here counts toward your score.
+name: Full practice exam
+questions: 65
+minutes: 130
+passing_scaled_score: 720
+domain_weights:
+  D1: 28
+  D2: 24
+  D3: 24
+  D4: 24
+notes: |
+  The MLA-C02 beta (Sept 2026) used 85 questions in 170 minutes. To rehearse
+  that pacing, run: aws-ml-course exam --full --count 85 --minutes 170

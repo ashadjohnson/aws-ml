@@ -1,0 +1,5 @@
+name: "Domain 4 exam: Operating, Monitoring, and Securing ML and AI Solutions"
+domain: D4
+questions: 20
+minutes: 40
+task_weights: {"4.1": 33, "4.2": 30, "4.3": 37}

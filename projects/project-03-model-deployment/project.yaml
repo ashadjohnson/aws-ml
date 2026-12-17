@@ -1,0 +1,54 @@
+id: P3
+title: Model Deployment - package, contract-test, load-test, choose the inference option, scale and roll out safely
+domain: D3
+domains: [D3]
+estimated_minutes: 120
+billable: false
+objectives:
+  - Package a model as model.tar.gz with SageMaker inference handlers (model_fn, input_fn, predict_fn, output_fn)
+  - Test the serving contract before deploying - content types, 400 vs 415 errors, payload limits, the decision threshold
+  - Serve /ping and /invocations locally and load-test latency percentiles, throughput and batching
+  - Choose between real-time, serverless, asynchronous inference and batch transform from traffic and cost
+  - Write a target-tracking and scheduled auto scaling policy from measured throughput
+  - Explain when a multi-model endpoint pays off (LRU cache hit ratio vs traffic skew)
+  - Roll out a new version with blue/green canary or linear shifting and alarm-based auto-rollback
+  - "[Advanced] Deploy to a real endpoint with data capture and auto scaling, smoke-test it and tear it down"
+prerequisites:
+  - Domain 3 lessons D3-L01 to D3-L05 and labs D3-L01-LAB, D3-L02-LAB
+  - Capstone P2 (optional; P3 rebuilds P2's model if it is missing)
+  - "Optional AWS step: uv sync --extra sagemaker, MLA_SAGEMAKER_ROLE_ARN, MLA_BUCKET"
+packages: [scikit-learn, pandas, numpy, joblib, sagemaker and boto3 (optional AWS step)]
+aws_permissions:
+  - sagemaker:CreateTrainingJob, CreateModel, CreateEndpointConfig, CreateEndpoint, InvokeEndpoint, Delete* on mla-academy-p3-*
+  - application-autoscaling:RegisterScalableTarget, PutScalingPolicy, DeregisterScalableTarget
+  - s3:PutObject, GetObject, ListBucket, DeleteObject on MLA_BUCKET/p3/; iam:PassRole on the SageMaker execution role
+steps:
+  - name: Package Capstone 2's model as model.tar.gz (artifact + config + code/inference.py)
+    run: python src/package_model.py
+  - name: Contract tests - 12 requests that must return 200, 400 or 415
+    run: python src/contract_test.py
+  - name: Local /ping + /invocations server under load - p50/p99, throughput, batching
+    run: python src/load_test.py
+  - name: Choose an inference option for four traffic patterns; write the auto scaling policy
+    run: python src/choose_deployment.py
+  - name: Multi-model endpoint simulation - LRU cache over 300 models with Zipf traffic
+    run: python src/mme_simulation.py
+  - name: Blue/green rollout simulation - all at once vs canary vs linear with auto-rollback
+    run: python src/rollout_simulation.py
+  - name: "[Advanced] Real-time endpoint with data capture and auto scaling; smoke test; automatic teardown"
+    run: python src/deploy_aws.py --allow-pending
+    aws: true
+    billable: true
+    creates: ["1 SageMaker training job (~$0.01)", "real-time endpoint on 1 x ml.m5.large for ~10 minutes (~$0.02), deleted after the smoke test",
+              "auto scaling target (max 2 instances)", "objects under MLA_BUCKET/p3/ (delete with destroy_aws.py)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/destroy_aws.py
+expected_output: |
+  model.tar.gz ~80 KB: model.joblib, inference_config.json, code/inference.py.
+  Contract: 12/12 cases pass; is_fraud always equals score >= threshold (~0.68).
+  Load test: ~4 ms p50 single-row on one process; throughput flat with concurrency (one process, GIL); 500-row batches ~40,000+ rows/s.
+  Decisions: real-time / serverless / batch transform / async for the four patterns; target ~14,000 invocations per instance per minute.
+  MME: a 60-model cache serves ~78% of highly skewed traffic warm vs ~20% uniform; one MME ~130x cheaper than 300 endpoints.
+  Rollout: the bad release is rolled back in 2 minutes under every strategy; canary exposes ~10x fewer failed requests.

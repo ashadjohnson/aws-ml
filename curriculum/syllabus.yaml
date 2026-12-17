@@ -1,0 +1,467 @@
+# AWS Machine Learning Engineer Academy - course syllabus
+#
+# Source of truth for course structure. The CLI, tests and progress engine all
+# read this file. Domain weights and task statements are taken from the official
+# AWS Certified Machine Learning Engineer - Associate exam guide.
+#
+# Target exam: MLA-C02 (in use from 2026-09-29; English MLA-C01 retired 2026-09-28).
+# MLA-C02 keeps the twelve MLA-C01 task statements (same numbering, updated
+# titles) and adds generative AI, RAG, foundation model and agent skills. This
+# course teaches every MLA-C01 objective *and* the MLA-C02 additions. Lessons
+# whose `exam` field is `c01-only` cover skills AWS removed from C02 but that a
+# production ML engineer still needs.
+# Verified against the official C02 guide and C01/C02 comparison on 2026-12-16.
+
+course:
+  id: aws-ml-engineer-academy
+  title: AWS Machine Learning Engineer Academy
+  certification: MLA-C02
+  also_covers: MLA-C01
+  certification_name: AWS Certified Machine Learning Engineer - Associate
+  version: "1.0"
+  exam:
+    scored_questions: 50
+    unscored_questions: 15
+    total_questions: 65
+    # The standard C02 guide does not state a duration. The beta (Sept 2026)
+    # was 85 questions in 170 minutes. Adjust with `aws-ml-course config set`.
+    duration_minutes: 130
+    passing_score: 720
+    score_range: [100, 1000]
+    question_types: [multiple-choice, multiple-response, ordering, matching]
+    guide_url: https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html
+    comparison_url: https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/mla-02-comparison.html
+    c01_guide_url: https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-01/machine-learning-engineer-associate-01.html
+    overview_url: https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/
+
+domains:
+  - id: D1
+    number: 1
+    title: Data Preparation for ML and AI
+    short_title: Data Preparation
+    weight: 28
+    task_statements:
+      - id: "1.1"
+        title: Collect and store data
+      - id: "1.2"
+        title: Perform data transformation, feature engineering, and pre-processing
+      - id: "1.3"
+        title: Validate data quality and manage bias
+    modules:
+      - id: D1-M1
+        title: Ingesting and Storing ML Data
+        tasks: ["1.1"]
+        lessons:
+          - id: D1-L01
+            title: Data Formats and Storage for Machine Learning
+            file: domain-1/D1-L01-data-formats-and-storage.md
+            minutes: 60
+            tasks: ["1.1"]
+            topics: [data-formats, amazon-s3, storage-selection, structured-unstructured]
+            services: [Amazon S3, Amazon EFS, Amazon FSx, Amazon EBS]
+            lab: D1-L01-LAB
+          - id: D1-L02
+            title: Batch and Streaming Data Ingestion
+            file: domain-1/D1-L02-batch-and-streaming-ingestion.md
+            minutes: 60
+            tasks: ["1.1"]
+            topics: [data-ingestion, streaming, aws-lambda]
+            services: [Amazon Kinesis Data Streams, Amazon Data Firehose, Amazon Managed Service for Apache Flink, Amazon MSK, AWS Lambda, AWS DataSync]
+          - id: D1-L03
+            title: Data Lakes with AWS Glue, the Data Catalog, and Amazon Athena
+            file: domain-1/D1-L03-data-lakes-glue-athena.md
+            minutes: 75
+            tasks: ["1.1", "1.2"]
+            topics: [data-lakes, aws-glue, glue-data-catalog, amazon-athena]
+            services: [AWS Glue, AWS Glue Data Catalog, Amazon Athena, AWS Lake Formation, Amazon S3]
+            lab: D1-L03-LAB
+      - id: D1-M2
+        title: Transforming Data and Engineering Features
+        tasks: ["1.2"]
+        lessons:
+          - id: D1-L04
+            title: Data Cleaning, Missing Values, and Outlier Detection
+            file: domain-1/D1-L04-data-cleaning.md
+            minutes: 75
+            tasks: ["1.2", "1.3"]
+            topics: [data-cleaning, missing-values, outliers, data-validation]
+            services: [SageMaker Data Wrangler, AWS Glue DataBrew, SageMaker Processing]
+            lab: D1-L04-LAB
+          - id: D1-L05
+            title: Data Transformation at Scale with SageMaker Processing, Glue, and EMR
+            file: domain-1/D1-L05-data-transformation-at-scale.md
+            minutes: 60
+            tasks: ["1.2"]
+            topics: [data-transformation, sagemaker-processing, aws-glue, encoding, scaling]
+            services: [SageMaker Processing, AWS Glue, Amazon EMR, SageMaker Data Wrangler, AWS Lambda]
+          - id: D1-L06
+            title: Feature Engineering, Feature Selection, and SageMaker Feature Store
+            file: domain-1/D1-L06-feature-engineering-feature-store.md
+            minutes: 75
+            tasks: ["1.2"]
+            topics: [feature-engineering, feature-selection, feature-store]
+            services: [SageMaker Feature Store, SageMaker Data Wrangler]
+            lab: D1-L06-LAB
+          - id: D1-L07
+            title: Data Labeling with SageMaker Ground Truth and Amazon A2I
+            file: domain-1/D1-L07-data-labeling.md
+            minutes: 45
+            tasks: ["1.2"]
+            topics: [data-labeling, ground-truth]
+            services: [SageMaker Ground Truth, Amazon Mechanical Turk, Amazon Augmented AI]
+      - id: D1-M3
+        title: Data Integrity and Dataset Preparation
+        tasks: ["1.3"]
+        lessons:
+          - id: D1-L08
+            title: Data Quality, Pre-training Bias, and Compliance
+            file: domain-1/D1-L08-data-quality-bias-compliance.md
+            minutes: 60
+            tasks: ["1.3"]
+            topics: [data-quality, pre-training-bias, pii, encryption]
+            services: [SageMaker Clarify, AWS Glue Data Quality, AWS Glue DataBrew, Amazon Macie, AWS KMS]
+          - id: D1-L09
+            title: Dataset Splitting, Data Leakage, and Class Imbalance
+            file: domain-1/D1-L09-splitting-leakage-imbalance.md
+            minutes: 60
+            tasks: ["1.3"]
+            topics: [data-splitting, data-leakage, class-imbalance, data-augmentation]
+            services: [SageMaker Data Wrangler, SageMaker Processing]
+      - id: D1-M4
+        title: "Preparing Data for Generative AI (C02)"
+        tasks: ["1.1", "1.2", "1.3"]
+        lessons:
+          - id: D1-L10
+            title: Embeddings, Vector Stores, and RAG Document Preparation
+            file: domain-1/D1-L10-embeddings-vector-stores-rag-data.md
+            minutes: 75
+            tasks: ["1.1", "1.2", "1.3"]
+            exam: c02-new
+            topics: [embeddings, vector-databases, rag-data-preparation, fm-fine-tuning-data]
+            services: [Amazon Bedrock, Amazon OpenSearch Service, Amazon RDS for PostgreSQL (pgvector), Amazon S3 Vectors, Amazon Comprehend]
+            lab: D1-L10-LAB
+
+  - id: D2
+    number: 2
+    title: ML Model and Foundation Model (FM) Development
+    short_title: Model & FM Development
+    weight: 24
+    task_statements:
+      - id: "2.1"
+        title: Choose appropriate modeling approaches for ML and AI solutions
+      - id: "2.2"
+        title: Train, fine-tune, and customize models for ML and AI solutions
+      - id: "2.3"
+        title: Analyze and evaluate the performance of ML and AI systems
+    modules:
+      - id: D2-M1
+        title: Choosing a Modeling Approach
+        tasks: ["2.1"]
+        lessons:
+          - id: D2-L01
+            title: Framing ML Problems - Supervised, Unsupervised, Classification, Regression, Clustering
+            file: domain-2/D2-L01-framing-ml-problems.md
+            minutes: 60
+            tasks: ["2.1"]
+            topics: [supervised-learning, unsupervised-learning, classification, regression, clustering]
+            services: [Amazon SageMaker]
+          - id: D2-L02
+            title: Core Algorithms - Linear Models, Trees, Random Forest, XGBoost, Neural Networks
+            file: domain-2/D2-L02-core-algorithms.md
+            minutes: 90
+            tasks: ["2.1", "2.2"]
+            topics: [linear-regression, logistic-regression, decision-trees, random-forest, xgboost, neural-networks, k-means]
+            services: [Amazon SageMaker]
+            lab: D2-L02-LAB
+          - id: D2-L03
+            title: SageMaker Built-in Algorithms, AI Services, JumpStart, Bedrock, and Autopilot
+            file: domain-2/D2-L03-built-in-algorithms-ai-services.md
+            minutes: 60
+            tasks: ["2.1"]
+            topics: [built-in-algorithms, ai-services, autopilot, foundation-models, model-selection]
+            services: [SageMaker built-in algorithms, SageMaker Autopilot, SageMaker JumpStart, Amazon Bedrock, Amazon Rekognition, Amazon Comprehend, Amazon Transcribe, Amazon Translate]
+      - id: D2-M2
+        title: Training and Refining Models
+        tasks: ["2.2"]
+        lessons:
+          - id: D2-L04
+            title: SageMaker Training Jobs, Script Mode, and Distributed Training
+            file: domain-2/D2-L04-sagemaker-training-jobs.md
+            minutes: 75
+            tasks: ["2.2"]
+            topics: [training-jobs, script-mode, distributed-training, spot-training]
+            services: [SageMaker Training, Amazon ECR, Amazon S3]
+            lab: D2-L04-LAB
+          - id: D2-L05
+            title: Hyperparameter Optimization, Regularization, Overfitting and Underfitting
+            file: domain-2/D2-L05-hyperparameter-optimization.md
+            minutes: 75
+            tasks: ["2.2", "2.3"]
+            topics: [hyperparameter-tuning, regularization, overfitting, underfitting, early-stopping]
+            services: [SageMaker Automatic Model Tuning]
+            lab: D2-L05-LAB
+          - id: D2-L06
+            title: SageMaker Experiments, Reproducibility, Model Registry, and Fine-tuning
+            file: domain-2/D2-L06-experiments-registry.md
+            minutes: 45
+            tasks: ["2.2", "2.3"]
+            topics: [experiments, reproducibility, model-registry, fine-tuning]
+            services: [SageMaker Experiments, SageMaker Model Registry, SageMaker JumpStart]
+      - id: D2-M3
+        title: Analyzing Model Performance
+        tasks: ["2.3"]
+        lessons:
+          - id: D2-L07
+            title: Model Evaluation - Metrics, Confusion Matrices, ROC-AUC, and Cross-validation
+            file: domain-2/D2-L07-model-evaluation.md
+            minutes: 90
+            tasks: ["2.3"]
+            topics: [evaluation-metrics, confusion-matrix, roc-auc, cross-validation]
+            services: [Amazon SageMaker]
+            lab: D2-L07-LAB
+          - id: D2-L08
+            title: Explainability, Bias and Fairness, Debugger, and Shadow Testing
+            file: domain-2/D2-L08-explainability-bias.md
+            minutes: 60
+            tasks: ["2.3"]
+            topics: [explainability, bias-fairness, sagemaker-debugger, shadow-testing]
+            services: [SageMaker Clarify, SageMaker Debugger, SageMaker shadow tests]
+      - id: D2-M4
+        title: "Foundation Models, Customization, and Evaluation (C02)"
+        tasks: ["2.1", "2.2", "2.3"]
+        lessons:
+          - id: D2-L09
+            title: Foundation Models on Amazon Bedrock - Selection, Prompt Engineering, RAG Patterns, and Fine-tuning
+            file: domain-2/D2-L09-foundation-models-bedrock.md
+            minutes: 90
+            tasks: ["2.1", "2.2"]
+            exam: c02-new
+            topics: [foundation-models, prompt-engineering, rag-architecture, fm-customization]
+            services: [Amazon Bedrock, Amazon Bedrock Knowledge Bases, SageMaker JumpStart, Amazon Bedrock model customization]
+          - id: D2-L10
+            title: Evaluating FMs and RAG Systems - NLP Metrics, LLM-as-a-Judge, and Human Review
+            file: domain-2/D2-L10-evaluating-fms-and-rag.md
+            minutes: 60
+            tasks: ["2.3"]
+            exam: c02-new
+            topics: [fm-evaluation, nlp-metrics, llm-as-a-judge, rag-evaluation]
+            services: [Amazon Bedrock Evaluations, Amazon Augmented AI, SageMaker Clarify]
+
+  - id: D3
+    number: 3
+    title: Deployment and Orchestration of ML and AI Workflows
+    short_title: Deployment & Orchestration
+    weight: 24
+    task_statements:
+      - id: "3.1"
+        title: Manage deployment infrastructure for ML and AI model types
+      - id: "3.2"
+        title: Provision and configure resources for ML and AI workloads based on existing architecture and requirements
+      - id: "3.3"
+        title: Implement automated orchestration and CI/CD pipelines for MLOps and AI workloads
+    modules:
+      - id: D3-M1
+        title: Selecting Deployment Infrastructure
+        tasks: ["3.1"]
+        lessons:
+          - id: D3-L01
+            title: Model Artifacts, Packaging, and Inference Containers
+            file: domain-3/D3-L01-model-packaging-containers.md
+            minutes: 75
+            tasks: ["3.1", "3.2"]
+            topics: [model-artifacts, model-packaging, inference-containers, byoc]
+            services: [Amazon SageMaker, Amazon ECR, SageMaker Neo]
+            lab: D3-L01-LAB
+          - id: D3-L02
+            title: SageMaker Inference Options - Real-time, Serverless, Asynchronous, and Batch Transform
+            file: domain-3/D3-L02-inference-options.md
+            minutes: 75
+            tasks: ["3.1"]
+            topics: [real-time-inference, serverless-inference, asynchronous-inference, batch-transform]
+            services: [SageMaker endpoints, SageMaker Serverless Inference, SageMaker Asynchronous Inference, SageMaker Batch Transform]
+            lab: D3-L02-LAB
+          - id: D3-L03
+            title: Multi-model Endpoints, Multi-container Endpoints, and Deployment Targets
+            file: domain-3/D3-L03-multi-model-endpoints.md
+            minutes: 45
+            tasks: ["3.1"]
+            topics: [multi-model-endpoints, inference-components, deployment-targets]
+            services: [SageMaker multi-model endpoints, Amazon EKS, Amazon ECS, AWS Lambda]
+      - id: D3-M2
+        title: Creating and Scripting Infrastructure
+        tasks: ["3.2"]
+        lessons:
+          - id: D3-L04
+            title: Endpoint Autoscaling and Compute Selection
+            file: domain-3/D3-L04-autoscaling.md
+            minutes: 60
+            tasks: ["3.2"]
+            topics: [autoscaling, compute-selection, spot-instances]
+            services: [Application Auto Scaling, Amazon CloudWatch, SageMaker endpoints]
+          - id: D3-L05
+            title: Infrastructure as Code for ML - CloudFormation, CDK, and Terraform
+            file: domain-3/D3-L05-infrastructure-as-code.md
+            minutes: 60
+            tasks: ["3.2"]
+            topics: [infrastructure-as-code, cloudformation, cdk, terraform]
+            services: [AWS CloudFormation, AWS CDK, Terraform]
+      - id: D3-M3
+        title: Orchestration and CI/CD for ML
+        tasks: ["3.3"]
+        lessons:
+          - id: D3-L06
+            title: SageMaker Pipelines and Model Approval Workflows
+            file: domain-3/D3-L06-sagemaker-pipelines.md
+            minutes: 75
+            tasks: ["3.3"]
+            topics: [sagemaker-pipelines, model-registry, model-approval]
+            services: [SageMaker Pipelines, SageMaker Model Registry]
+            lab: D3-L06-LAB
+          - id: D3-L07
+            title: Orchestrating with AWS Step Functions, Amazon EventBridge, and AWS Lambda
+            file: domain-3/D3-L07-step-functions-eventbridge.md
+            minutes: 60
+            tasks: ["3.3"]
+            topics: [step-functions, eventbridge, aws-lambda, mwaa]
+            services: [AWS Step Functions, Amazon EventBridge, AWS Lambda, Amazon MWAA]
+            lab: D3-L07-LAB
+          - id: D3-L08
+            title: CI/CD for ML, Deployment Guardrails, and Automated Retraining
+            file: domain-3/D3-L08-cicd-for-ml.md
+            minutes: 60
+            tasks: ["3.3"]
+            topics: [cicd, deployment-strategies, automated-retraining]
+            services: [AWS CodePipeline, AWS CodeBuild, AWS CodeDeploy, SageMaker deployment guardrails]
+      - id: D3-M4
+        title: "Deploying and Operating FM, RAG, and Agent Workloads (C02)"
+        tasks: ["3.1", "3.2", "3.3"]
+        lessons:
+          - id: D3-L09
+            title: Deploying Foundation Models, Knowledge Bases, and Agents
+            file: domain-3/D3-L09-deploying-fms-knowledge-bases-agents.md
+            minutes: 75
+            tasks: ["3.1", "3.2"]
+            exam: c02-new
+            topics: [fm-deployment, knowledge-bases, ai-agents, gpu-scaling]
+            services: [Amazon Bedrock, Amazon Bedrock Knowledge Bases, Amazon Bedrock Agents, Amazon Bedrock AgentCore, Amazon Bedrock Custom Model Import, SageMaker endpoints]
+          - id: D3-L10
+            title: GenAIOps - Prompt Management, Prompt Testing, and Knowledge Base Refresh Pipelines
+            file: domain-3/D3-L10-genaiops-prompt-management.md
+            minutes: 45
+            tasks: ["3.3"]
+            exam: c02-new
+            topics: [prompt-management, prompt-testing, knowledge-base-refresh, agent-deployment-pipelines]
+            services: [Amazon Bedrock Prompt Management, AWS Step Functions, Amazon EventBridge, AWS CodePipeline]
+
+  - id: D4
+    number: 4
+    title: Operating, Monitoring, and Securing ML and AI Solutions
+    short_title: Operations & Security
+    weight: 24
+    task_statements:
+      - id: "4.1"
+        title: Monitor ML and AI model inference and performance
+      - id: "4.2"
+        title: Optimize and manage ML and AI infrastructure costs and performance
+      - id: "4.3"
+        title: Secure ML and AI workloads and model endpoints
+    modules:
+      - id: D4-M1
+        title: Monitoring Model Inference
+        tasks: ["4.1"]
+        lessons:
+          - id: D4-L01
+            title: Data Drift, Concept Drift, and SageMaker Model Monitor
+            file: domain-4/D4-L01-drift-model-monitor.md
+            minutes: 75
+            tasks: ["4.1"]
+            topics: [data-drift, concept-drift, model-monitor, data-quality-monitoring]
+            services: [SageMaker Model Monitor, SageMaker Clarify]
+            lab: D4-L01-LAB
+          - id: D4-L02
+            title: Model Performance Monitoring, A/B Testing, and Retraining Triggers
+            file: domain-4/D4-L02-performance-monitoring-retraining.md
+            minutes: 60
+            tasks: ["4.1", "3.3"]
+            topics: [model-performance-monitoring, ab-testing, model-retraining]
+            services: [SageMaker Model Monitor, SageMaker endpoints, Amazon EventBridge]
+      - id: D4-M2
+        title: Monitoring and Optimizing Infrastructure and Cost
+        tasks: ["4.2"]
+        lessons:
+          - id: D4-L03
+            title: Observability with CloudWatch, CloudTrail, and X-Ray; Incident Investigation
+            file: domain-4/D4-L03-observability-incident-investigation.md
+            minutes: 75
+            tasks: ["4.2"]
+            topics: [cloudwatch, cloudtrail, logging-observability, incident-investigation]
+            services: [Amazon CloudWatch, Amazon CloudWatch Logs, AWS CloudTrail, AWS X-Ray]
+            lab: D4-L03-LAB
+          - id: D4-L04
+            title: Cost Optimization and Rightsizing for ML Workloads
+            file: domain-4/D4-L04-cost-optimization.md
+            minutes: 45
+            tasks: ["4.2"]
+            topics: [cost-optimization, rightsizing, tagging]
+            services: [SageMaker Inference Recommender, AWS Compute Optimizer, AWS Cost Explorer, AWS Budgets, Savings Plans]
+      - id: D4-M3
+        title: Securing ML Resources
+        tasks: ["4.3"]
+        lessons:
+          - id: D4-L05
+            title: IAM and Least Privilege for ML Workloads
+            file: domain-4/D4-L05-iam-least-privilege.md
+            minutes: 75
+            tasks: ["4.3"]
+            topics: [iam, least-privilege, s3-security]
+            services: [AWS IAM, SageMaker Role Manager, Amazon S3, IAM Access Analyzer]
+            lab: D4-L05-LAB
+          - id: D4-L06
+            title: Encryption with KMS, S3 Security, and Secrets Manager
+            file: domain-4/D4-L06-encryption-kms-secrets.md
+            minutes: 60
+            tasks: ["4.3", "1.3"]
+            topics: [kms, encryption, s3-security, secrets-manager]
+            services: [AWS KMS, Amazon S3, AWS Secrets Manager, Amazon Macie]
+          - id: D4-L07
+            title: Network Isolation, VPC Endpoints, and Secure ML Pipelines
+            file: domain-4/D4-L07-network-isolation-secure-pipelines.md
+            minutes: 75
+            tasks: ["4.3"]
+            topics: [vpc, privatelink, network-isolation, secure-pipelines]
+            services: [Amazon VPC, AWS PrivateLink, SageMaker network isolation, AWS KMS]
+            lab: D4-L07-LAB
+      - id: D4-M4
+        title: "Operating and Securing GenAI Workloads (C02)"
+        tasks: ["4.1", "4.2", "4.3"]
+        lessons:
+          - id: D4-L08
+            title: Monitoring, Cost Control, and Guardrails for FM and Agent Workloads
+            file: domain-4/D4-L08-genai-monitoring-cost-guardrails.md
+            minutes: 75
+            tasks: ["4.1", "4.2", "4.3"]
+            exam: c02-new
+            topics: [genai-observability, token-costs, bedrock-guardrails, fm-credentials, pipeline-vulnerability-scanning]
+            services: [Amazon Bedrock Guardrails, Amazon CloudWatch, Amazon Bedrock AgentCore Observability, Amazon Inspector, Amazon CodeGuru, AWS Config]
+
+projects:
+  - id: P1
+    title: ML Data Engineering Pipeline
+    path: project-01-data-engineering
+    domains: [D1]
+  - id: P2
+    title: Machine Learning Model Development
+    path: project-02-model-development
+    domains: [D2]
+  - id: P3
+    title: Production ML Deployment
+    path: project-03-model-deployment
+    domains: [D3]
+  - id: P4
+    title: Automated MLOps Pipeline
+    path: project-04-mlops
+    domains: [D3, D4]
+  - id: P5
+    title: Secure ML Operations
+    path: project-05-secure-ml-ops
+    domains: [D4, D3]

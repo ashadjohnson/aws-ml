@@ -1,0 +1,1 @@
+{"version":"0","id":"e1","source":"aws.s3","account":"111122223333","region":"us-east-1","detail-type":"Object Created","detail":{"bucket":{"name":"mla-local-bucket"},"object":{"key":"raw/2026-12-01.csv","size":5242880}}}

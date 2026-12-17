@@ -1,0 +1,1 @@
+{"version":"0","id":"e7","source":"aws.sagemaker","account":"111122223333","region":"us-east-1","detail-type":"SageMaker Training Job State Change","detail":{"TrainingJobName":"churn-exec-42","TrainingJobStatus":"Failed","FailureReason":"ResourceLimitExceeded"}}

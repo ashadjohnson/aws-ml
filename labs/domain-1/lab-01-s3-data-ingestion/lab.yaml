@@ -1,0 +1,44 @@
+id: D1-L01-LAB
+title: Ingest and store ML data - CSV to partitioned Parquet, streaming buffers, encrypted S3
+domain: D1
+lesson: D1-L01
+estimated_minutes: 45
+billable: false
+objectives:
+  - Generate a realistic synthetic churn dataset with quality issues
+  - Convert CSV to Snappy-compressed Parquet partitioned by signup month and measure the size reduction
+  - Benchmark full scans, column projection and partition pruning
+  - Simulate Amazon Data Firehose size/time buffering into time-partitioned JSON Lines
+  - Optionally upload to an S3 bucket with SSE-KMS (AWS managed key), versioning and Block Public Access
+prerequisites:
+  - Lesson D1-L01 (and D1-L02 for the streaming step)
+  - "`uv sync` completed (pandas, pyarrow)"
+packages: [pandas, pyarrow, numpy, boto3 (optional AWS step)]
+aws_permissions:
+  - s3:CreateBucket, s3:PutBucketEncryption, s3:PutBucketVersioning, s3:PutPublicAccessBlock, s3:PutBucketTagging
+  - s3:PutObject, s3:GetObject, s3:HeadObject, s3:ListBucket, s3:ListBucketVersions
+  - s3:DeleteObject, s3:DeleteObjectVersion, s3:DeleteBucket (cleanup)
+steps:
+  - name: Generate the churn dataset
+    run: python src/generate_data.py --rows 5000
+  - name: Convert CSV to partitioned Parquet
+    run: python src/convert_to_parquet.py
+  - name: Benchmark read patterns
+    run: python src/benchmark_reads.py
+  - name: Simulate Firehose buffering (60 s / 1 MB) and compare with (300 s / 5 MB)
+    run: python src/simulate_stream.py --buffer-seconds 60 --buffer-mb 1 && python src/simulate_stream.py --buffer-seconds 300 --buffer-mb 5 --tag large
+  - name: Upload to an encrypted, versioned S3 bucket
+    run: python src/upload_s3.py
+    aws: true
+    billable: true
+    creates: ["S3 bucket {prefix}-d1l01-<account>-{region} (SSE-KMS aws/s3, versioning, Block Public Access) with a few MB of Parquet (< $0.01)"]
+    description: Creates one bucket tagged Project=mla-academy and uploads the Parquet dataset.
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/cleanup_aws.py
+expected_output: |
+  CSV ≈ 0.33 MB → single Parquet file ≈ 0.10 MB (≈ 70% smaller); partitioned into ~23 signup_month
+  folders the total is larger because of per-file overhead (the small-files problem).
+  Column projection and partition pruning read far fewer bytes than a full scan.
+  Streaming: the 60 s / 1 MB buffer produces many more, smaller files than 300 s / 5 MB.

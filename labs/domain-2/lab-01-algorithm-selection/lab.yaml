@@ -1,0 +1,34 @@
+id: D2-L02-LAB
+title: Frame problems and compare algorithms - baselines, cross-validation, bias/variance, clustering
+domain: D2
+lesson: D2-L02
+estimated_minutes: 45
+billable: false
+objectives:
+  - Infer the ML problem type from a target column and compute a naive baseline for each dataset
+  - Cross-validate linear, tree, ensemble and neural network models on the same folds
+  - Observe underfitting and overfitting as decision-tree depth grows
+  - Choose the number of k-means clusters with the silhouette score
+prerequisites:
+  - Lessons D2-L01, D2-L02
+packages: [scikit-learn, pandas, numpy, xgboost (optional)]
+aws_permissions: []
+steps:
+  - name: Infer problem types and compute baselines
+    run: python src/problem_types.py
+  - name: Cross-validate candidate algorithms on churn
+    run: python src/compare_models.py
+  - name: Tree depth vs train/validation score
+    run: python src/depth_curve.py
+  - name: k-means and silhouette
+    run: python src/clustering.py
+  - name: Write the comparison report
+    run: python src/report.py
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+expected_output: |
+  churn -> binary classification, house prices -> regression, sensors -> anomaly detection (unsupervised).
+  Every model beats the 0.5 AUC baseline; on this mostly linear synthetic signal, logistic regression
+  is as good as or better than the ensembles - simpler models win when the signal is simple.
+  Train AUC rises with depth while validation AUC peaks then falls (overfitting).

@@ -1,0 +1,39 @@
+id: D1-L10-LAB
+title: Prepare data for RAG and fine-tuning - chunking, retrieval evaluation, text metrics, JSONL validation
+domain: D1
+lesson: D1-L10
+estimated_minutes: 50
+billable: false
+objectives:
+  - Chunk a document set with two strategies and attach metadata for filtering and citations
+  - Build a local vector index (TF-IDF stand-in for embeddings) with cosine top-k retrieval
+  - Measure retrieval recall@1 and recall@3 on a labelled question set for each chunking strategy
+  - Score generated answers against references with BLEU, ROUGE-1 and ROUGE-L
+  - Validate a fine-tuning JSONL file for schema errors, duplicates, length and PII
+  - Optionally embed with Amazon Titan Text Embeddings V2 and compare recall
+prerequisites:
+  - Lessons D1-L10 (and D2-L10 for the metrics)
+packages: [scikit-learn, numpy, boto3 (optional AWS step)]
+aws_permissions:
+  - bedrock:InvokeModel on amazon.titan-embed-text-v2:0 (model access must be enabled in the Bedrock console)
+steps:
+  - name: Chunk the knowledge base with two strategies
+    run: python src/chunking.py
+  - name: Build the TF-IDF index and retrieve top-k
+    run: python src/retrieval.py --demo "How long do refunds take to arrive?"
+  - name: Evaluate recall@k per strategy and score template answers (BLEU/ROUGE)
+    run: python src/evaluate_retrieval.py && python src/score_answers.py
+  - name: Validate a fine-tuning JSONL file
+    run: python src/validate_jsonl.py data/finetune_sample.jsonl
+  - name: Embed chunks with Titan Text Embeddings V2 and compare recall
+    run: python src/titan_embeddings.py
+    aws: true
+    creates: ["No resources; ~40 InvokeModel calls on Titan Text Embeddings V2 (fractions of a cent)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+expected_output: |
+  Two chunk files (small and large chunks with overlap) with doc_id/category metadata.
+  recall@3 >= recall@1 for both strategies; the better strategy is reported.
+  ROUGE/BLEU scores for extractive answers; the JSONL validator flags the planted problems
+  (invalid JSON, missing field, duplicate, over-length record, email/phone/card PII).

@@ -1,0 +1,658 @@
+# Domain 2 (part B): lessons D2-L06 to D2-L10.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D2-018
+  domain: D2
+  task: '2.2'
+  objective: Track experiments for reproducibility
+  topic: experiments
+  services: [Amazon SageMaker Experiments, Amazon SageMaker with MLflow]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L06]
+  question: |
+    Three data scientists run hundreds of training jobs and cannot tell which code version, dataset and parameters
+    produced the best model. Which approach MOST directly solves this?
+  options:
+    A: Increase CloudWatch log retention
+    B: Name the S3 output folders with the date
+    C: Log parameters, metrics, data versions and artifacts for every run with managed MLflow (or SageMaker Experiments)
+    D: Keep a shared spreadsheet that people update manually
+  answer: C
+  explanation: |
+    Experiment tracking records each run's parameters, metrics, inputs and artifacts automatically, so runs can be
+    compared and reproduced.
+  why_wrong:
+    A: Logs hold output text, not structured, comparable run metadata.
+    B: Dates do not capture parameters, code or data versions.
+    D: Manual spreadsheets are incomplete and error-prone.
+  concept: Experiment tracking makes runs comparable and reproducible.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-approve.html
+
+- id: D2-019
+  domain: D2
+  task: '2.2'
+  objective: Manage model versions and approvals
+  topic: model-registry
+  services: [Amazon SageMaker Model Registry]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L06]
+  question: |
+    A regulated team needs every production model to have a version number, its training metrics, lineage to the
+    training job, and an explicit approval before deployment. Which SageMaker feature provides this?
+  options:
+    A: SageMaker Feature Store
+    B: Model Registry model package groups with ModelApprovalStatus
+    C: SageMaker Neo
+    D: SageMaker Ground Truth
+  answer: B
+  explanation: |
+    The Model Registry stores versioned model packages with metrics and lineage, and each version has an approval
+    status (PendingManualApproval, Approved, Rejected) that can gate deployment.
+  why_wrong:
+    A: Feature Store manages features, not model versions.
+    C: Neo compiles models for target hardware.
+    D: Ground Truth labels data.
+  concept: Model Registry = versions, metrics, lineage and approval status.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-approve.html
+
+- id: D2-020
+  domain: D2
+  task: '2.2'
+  objective: Choose a model customization method
+  topic: fm-customization
+  services: [Amazon Bedrock, Amazon SageMaker JumpStart]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L06, D2-L09]
+  question: |
+    A legal-tech firm wants a foundation model to understand its specialised vocabulary. It has 20 GB of unlabeled
+    legal documents and no labeled prompt/response pairs. Which customization fits BEST?
+  options:
+    A: Reinforcement learning from human feedback with no reviewers
+    B: Supervised fine-tuning
+    C: Continued pre-training on the unlabeled domain corpus
+    D: Prompt engineering with one example
+  answer: C
+  explanation: |
+    Continued pre-training adapts a model to domain language using unlabeled text. Supervised fine-tuning needs
+    labeled input-output examples.
+  why_wrong:
+    A: RLHF needs human preference feedback by definition.
+    B: Fine-tuning requires labeled prompt/response pairs, which the firm does not have.
+    D: One example cannot teach a whole domain vocabulary.
+  concept: Unlabeled domain text -> continued pre-training; labeled pairs -> fine-tuning.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-approve.html
+
+- id: D2-021
+  domain: D2
+  task: '2.2'
+  objective: Use parameter-efficient fine-tuning
+  topic: fm-customization
+  services: [Amazon SageMaker]
+  difficulty: hard
+  type: multiple-choice
+  lessons: [D2-L06]
+  question: |
+    A team fine-tunes a 7B-parameter model on a single GPU instance and runs out of memory with full fine-tuning.
+    Which technique MOST reduces memory while keeping quality close to full fine-tuning?
+  options:
+    A: Increase the batch size
+    B: LoRA / QLoRA (train small low-rank adapters, optionally on a quantized base model)
+    C: Disable gradient checkpointing
+    D: Train for more epochs
+  answer: B
+  explanation: |
+    LoRA freezes the base weights and trains small adapter matrices, cutting optimizer and gradient memory; QLoRA
+    also quantizes the frozen base to 4-bit.
+  why_wrong:
+    A: Larger batches use more memory, not less.
+    C: Gradient checkpointing saves memory; disabling it increases usage.
+    D: More epochs do not change peak memory.
+  concept: PEFT (LoRA/QLoRA) makes fine-tuning fit smaller hardware.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-approve.html
+
+- id: D2-022
+  domain: D2
+  task: '2.3'
+  objective: Choose metrics for imbalanced classification
+  topic: classification-metrics
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L07]
+  question: |
+    Fraud is 0.5% of transactions. Missing fraud is very expensive, while a false alarm only triggers a quick review.
+    Which metric should drive model selection and threshold choice?
+  options:
+    A: Recall (at an acceptable precision), and PR-AUC for comparing models
+    B: Specificity alone
+    C: Accuracy
+    D: Mean squared error
+  answer: A
+  explanation: |
+    With costly false negatives, recall matters most; precision keeps review volume manageable. PR-AUC is more
+    informative than ROC-AUC when positives are rare.
+  why_wrong:
+    B: Specificity measures how well negatives are identified, the cheap side of the trade-off.
+    C: Predicting "not fraud" for everything gives 99.5% accuracy and catches nothing.
+    D: MSE is a regression metric.
+  concept: Pick metrics from error costs; prefer PR-AUC for rare positives.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/training-metrics.html
+
+- id: D2-023
+  domain: D2
+  task: '2.3'
+  objective: Compute metrics from a confusion matrix
+  topic: classification-metrics
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L07]
+  question: |
+    A classifier yields TP = 80, FP = 20, FN = 40, TN = 860. What are its precision and recall?
+  options:
+    A: Precision 0.94, recall 0.80
+    B: Precision 0.80, recall 0.94
+    C: Precision 0.80, recall 0.67
+    D: Precision 0.67, recall 0.80
+  answer: C
+  explanation: |
+    Precision = TP / (TP + FP) = 80 / 100 = 0.80. Recall = TP / (TP + FN) = 80 / 120 = 0.67.
+  why_wrong:
+    A: 0.94 is accuracy ((80 + 860) / 1000), not precision.
+    B: 0.94 is accuracy, not recall.
+    D: This swaps precision and recall.
+  concept: Precision = TP/(TP+FP); recall = TP/(TP+FN).
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/training-metrics.html
+
+- id: D2-024
+  domain: D2
+  task: '2.3'
+  objective: Choose regression metrics
+  topic: regression-metrics
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L07]
+  question: |
+    A delivery-time model should be judged in minutes that operations staff understand, and a few very late
+    deliveries should NOT dominate the metric. Which metric fits BEST?
+  options:
+    A: Mean absolute error (MAE)
+    B: Log loss
+    C: R-squared
+    D: Root mean squared error (RMSE)
+  answer: A
+  explanation: |
+    MAE is in the target's units (minutes) and weights all errors linearly, so outliers have less influence than
+    with RMSE.
+  why_wrong:
+    B: Log loss is for probabilistic classification.
+    C: R-squared is unitless (variance explained), not minutes.
+    D: RMSE squares errors, so a few large errors dominate it.
+  concept: MAE is robust and interpretable; RMSE penalizes large errors.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/training-metrics.html
+
+- id: D2-025
+  domain: D2
+  task: '2.3'
+  objective: Use cross-validation properly
+  topic: cross-validation
+  services: [Amazon SageMaker]
+  difficulty: hard
+  type: troubleshooting
+  lessons: [D2-L07]
+  question: |
+    An engineer tunes hyperparameters with 5-fold cross-validation on the full dataset, picks the best setting, and
+    reports that same cross-validation score as the expected production performance. What is wrong?
+  options:
+    A: Five folds are too many
+    B: Cross-validation cannot be used with hyperparameter tuning
+    C: The reported score is optimistically biased because it was used for selection; evaluate on a held-out test set
+      (or nested CV)
+    D: The folds should overlap
+  answer: C
+  explanation: |
+    The score that selected the hyperparameters is not an unbiased estimate of performance. Keep a final test set
+    untouched during tuning, or use nested cross-validation.
+  why_wrong:
+    A: Five folds is a common, reasonable choice.
+    B: Cross-validation is widely used for tuning; the issue is reusing its score as the final estimate.
+    D: Folds must not overlap.
+  concept: Selection and final evaluation need separate data.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/training-metrics.html
+
+- id: D2-026
+  domain: D2
+  task: '2.3'
+  objective: Explain predictions
+  topic: explainability
+  services: [Amazon SageMaker Clarify]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L08]
+  question: |
+    Regulators require a lender to explain which features drove each individual credit decision. Which capability
+    should the ML engineer use?
+  options:
+    A: SageMaker Clarify SHAP-based feature attributions for individual predictions
+    B: The model's global accuracy
+    C: Amazon CloudWatch latency metrics
+    D: SageMaker Debugger vanishing-gradient rule
+  answer: A
+  explanation: |
+    Clarify computes SHAP values that attribute each prediction to its input features, giving local explanations,
+    and aggregates them for global importance.
+  why_wrong:
+    B: Accuracy says how often the model is right, not why it made one decision.
+    C: Latency metrics are operational and unrelated to explanations.
+    D: Debugger rules monitor training health, not prediction explanations.
+  concept: SHAP (Clarify) gives per-prediction feature attributions.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-configure-processing-jobs.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-post-training-bias.html
+
+- id: D2-027
+  domain: D2
+  task: '2.3'
+  objective: Measure post-training bias
+  topic: posttraining-bias
+  services: [Amazon SageMaker Clarify]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L08]
+  question: |
+    After training, a team wants to check whether the model approves loans at very different rates for two age
+    groups. Which Clarify metric measures this?
+  options:
+    A: Difference in Positive Proportions in Predicted Labels (DPPL) / Disparate Impact
+    B: Kullback-Leibler divergence of the training labels
+    C: Root mean squared error
+    D: Class Imbalance (CI)
+  answer: A
+  explanation: |
+    DPPL (and disparate impact) compare the rate of positive predictions between facets, which is exactly the
+    approval-rate gap.
+  why_wrong:
+    B: KL divergence of labels is a pre-training measure of label distributions.
+    C: RMSE is an accuracy metric for regression.
+    D: CI is a pre-training metric about representation in the data.
+  concept: Post-training bias metrics use the model's predictions.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-configure-processing-jobs.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-post-training-bias.html
+
+- id: D2-028
+  domain: D2
+  task: '2.2'
+  objective: Debug training problems
+  topic: training-debugging
+  services: [Amazon SageMaker Debugger]
+  difficulty: medium
+  type: troubleshooting
+  lessons: [D2-L08]
+  question: |
+    A deep network's loss stops improving after the first epoch. The engineer suspects vanishing gradients and
+    wants an automatic alert during training without changing the training loop. What should be used?
+  options:
+    A: Model Monitor data quality schedule
+    B: Inference Recommender
+    C: SageMaker Debugger built-in rules (for example VanishingGradient) that run alongside the training job
+    D: SageMaker Clarify bias report
+  answer: C
+  explanation: |
+    Debugger captures tensors during training and evaluates built-in rules such as vanishing gradients, overfitting
+    or loss not decreasing, and can trigger actions like stopping the job.
+  why_wrong:
+    A: Model Monitor watches deployed endpoints, not training.
+    B: Inference Recommender benchmarks deployment instance types.
+    D: Clarify reports bias and explanations, not gradient behavior.
+  concept: Debugger rules detect training pathologies in real time.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-configure-processing-jobs.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-post-training-bias.html
+
+- id: D2-029
+  domain: D2
+  task: '2.3'
+  objective: Validate a new model safely with production traffic
+  topic: shadow-testing
+  services: [Amazon SageMaker]
+  difficulty: hard
+  type: scenario
+  lessons: [D2-L08]
+  question: |
+    A team wants to compare a new model with the production model on live requests, measuring latency and errors,
+    without any risk that users receive the new model's responses. Which approach fits BEST?
+  options:
+    A: Batch transform on last year's data only
+    B: A/B test that sends 50% of users to the new model
+    C: Replace the production model and roll back if complaints arrive
+    D: A SageMaker shadow test (shadow variant receives a copy of traffic; only production responses are returned)
+  answer: D
+  explanation: |
+    Shadow testing mirrors live traffic to the new variant and records its responses and metrics, but callers only
+    see the production variant's responses.
+  why_wrong:
+    A: Offline data does not capture live latency or current traffic.
+    B: A/B testing exposes half of the users to the new model.
+    C: Replacing production exposes everyone and relies on complaints for detection.
+  concept: Shadow = zero user exposure; A/B and canary = partial exposure.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-configure-processing-jobs.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-post-training-bias.html
+
+- id: D2-030
+  domain: D2
+  task: '2.1'
+  objective: Choose an approach for GenAI use cases
+  topic: rag-vs-finetune
+  services: [Amazon Bedrock Knowledge Bases]
+  difficulty: medium
+  type: scenario
+  lessons: [D2-L09]
+  question: |
+    A support assistant must answer from product manuals that change weekly and must cite the source page. The team
+    wants the LEAST operational overhead. What should it use?
+  options:
+    A: Train a custom model from scratch on SageMaker
+    B: Put all manuals in every prompt
+    C: Amazon Bedrock Knowledge Bases (RAG) with scheduled data source syncs and citations
+    D: Fine-tune a model every week on the manuals
+  answer: C
+  explanation: |
+    Managed RAG retrieves current passages at query time and returns citations; syncing the data source keeps it
+    fresh without retraining.
+  why_wrong:
+    A: Training from scratch is the highest-effort option.
+    B: Full manuals exceed context limits and multiply token cost.
+    D: Weekly fine-tuning is costly and does not provide reliable citations.
+  concept: Changing knowledge with citations -> RAG.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html
+
+- id: D2-031
+  domain: D2
+  task: '2.1'
+  objective: Tune inference parameters
+  topic: inference-parameters
+  services: [Amazon Bedrock]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L09]
+  question: |
+    A model extracting invoice fields into JSON sometimes returns differently worded answers for the same document.
+    Which inference parameter change makes the output MOST deterministic?
+  options:
+    A: Raise the temperature to 1.0
+    B: Increase maxTokens
+    C: Lower the temperature (toward 0)
+    D: Add more stop sequences
+  answer: C
+  explanation: |
+    Temperature controls randomness in token sampling; values near 0 make the model pick the most likely tokens,
+    giving consistent output for extraction tasks.
+  why_wrong:
+    A: Higher temperature increases variability.
+    B: maxTokens limits length, not randomness.
+    D: Stop sequences end generation; they do not reduce sampling variability.
+  concept: Low temperature for deterministic tasks; higher for creative ones.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html
+
+- id: D2-032
+  domain: D2
+  task: '2.1'
+  objective: Choose foundation models by requirements
+  topic: model-selection
+  services: [Amazon Bedrock]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D2-L09]
+  question: |
+    Which TWO factors should drive the choice between foundation models in Amazon Bedrock for a high-volume
+    classification of short support messages? (Choose TWO.)
+  options:
+    A: The number of parameters as the sole criterion
+    B: Price per input/output token and latency at the expected volume
+    C: The newest model release date
+    D: The model with the largest context window, regardless of cost
+    E: Measured accuracy on a labeled sample of the team's own messages
+  answer: [B, E]
+  explanation: |
+    For short, high-volume tasks, a smaller model that is accurate enough on your own data is usually cheaper and
+    faster. Evaluate candidates on a representative labeled sample and compare cost and latency.
+  why_wrong:
+    A: Size alone does not determine task accuracy, and larger models cost more.
+    C: Newer does not mean better for a specific task or budget.
+    D: Short messages do not need a large context window; it adds cost without benefit.
+  concept: Select FMs by task accuracy on your data, cost and latency.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html
+
+- id: D2-033
+  domain: D2
+  task: '2.3'
+  objective: Evaluate generated text
+  topic: fm-evaluation
+  services: [Amazon Bedrock]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L10]
+  question: |
+    A summarization model's outputs must be compared with reference summaries written by experts, using an automatic
+    overlap metric. Which metric is MOST commonly used for summarization?
+  options:
+    A: F1 score of a binary classifier
+    B: ROUGE
+    C: BLEU only
+    D: Mean absolute error
+  answer: B
+  explanation: |
+    ROUGE measures n-gram and longest-common-subsequence overlap with references and is recall-oriented, which suits
+    summarization.
+  why_wrong:
+    A: Classifier F1 does not compare generated text with references.
+    C: BLEU is precision-oriented and traditionally used for machine translation.
+    D: MAE is a regression metric.
+  concept: ROUGE for summarization; BLEU for translation.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html
+
+- id: D2-034
+  domain: D2
+  task: '2.3'
+  objective: Evaluate RAG systems
+  topic: rag-evaluation
+  services: [Amazon Bedrock]
+  difficulty: hard
+  type: scenario
+  lessons: [D2-L10]
+  question: |
+    A RAG assistant sometimes states facts that are not in the retrieved passages. The team wants an automated,
+    scalable way to score this on 2,000 test questions, with a sample checked by humans. Which approach fits BEST?
+  options:
+    A: Measure only the latency of the knowledge base
+    B: Bedrock RAG evaluation with an LLM-as-a-judge faithfulness (groundedness) metric, plus human review of a sample
+    C: Compute BLEU against the user's question
+    D: Count how many documents are in the knowledge base
+  answer: B
+  explanation: |
+    Faithfulness/groundedness checks whether claims in the answer are supported by the retrieved context.
+    LLM-as-a-judge scales to thousands of examples, and human review calibrates the judge.
+  why_wrong:
+    A: Latency says nothing about hallucinations.
+    C: BLEU against the question measures wording overlap, not factual support.
+    D: Corpus size does not measure answer quality.
+  concept: Faithfulness for hallucination; retrieval metrics for context quality.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html
+
+- id: D2-035
+  domain: D2
+  task: '2.3'
+  objective: Evaluate retrieval separately from generation
+  topic: rag-evaluation
+  services: [Amazon Bedrock Knowledge Bases]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D2-L10]
+  question: |
+    For a RAG system, which metric tells you whether the passages needed to answer each test question appear among
+    the top retrieved results?
+  options:
+    A: Perplexity of the generator
+    B: Answer fluency
+    C: Token count of the answer
+    D: Context recall (recall@k of the relevant passages)
+  answer: D
+  explanation: |
+    Context recall measures whether retrieval found the relevant passages. If it is low, the generator cannot
+    answer correctly regardless of its quality.
+  why_wrong:
+    A: Perplexity measures how well a language model predicts text, not retrieval.
+    B: Fluency judges writing quality, not retrieval.
+    C: Answer length is not a retrieval metric.
+  concept: Diagnose retrieval (context recall/precision) before tuning generation.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html
+
+- id: D2-036
+  domain: D2
+  task: '2.2'
+  objective: Order a model development workflow
+  topic: development-workflow
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: ordering
+  lessons: [D2-L04, D2-L06, D2-L07]
+  question: |
+    Order these steps of a typical model development cycle.
+  options:
+    A: Register the approved model version in the Model Registry
+    B: Train a baseline model with a training job
+    C: Evaluate on the held-out test set and compare with the baseline
+    D: Tune hyperparameters on the validation set
+  answer: [B, D, C, A]
+  explanation: |
+    Establish a baseline, tune against validation data, evaluate once on the untouched test set, then register the
+    approved version.
+  why_wrong: {}
+  concept: Baseline -> tune -> final test -> register.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-training.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/frameworks.html
+
+- id: D2-037
+  domain: D2
+  task: '2.1'
+  objective: Choose between prompt engineering, RAG and fine-tuning for a foundation model
+  topic: fm-customization
+  services: [Amazon Bedrock, Amazon Bedrock Knowledge Bases]
+  difficulty: hard
+  type: scenario
+  lessons: [D2-L03]
+  question: |
+    A bank's support assistant must answer questions about internal fraud policies. The policies change every
+    week, answers must cite the policy document they came from, and the team has no labelled training data. A
+    general-purpose foundation model on Amazon Bedrock already writes in the right tone. Which approach meets the
+    requirements with the LEAST ongoing effort?
+  options:
+    A: Fine-tune the foundation model on the policy documents every week
+    B: Continued pre-training of the model on all historical policy versions
+    C: Put the full text of every policy into the system prompt of each request
+    D: Retrieval Augmented Generation with an Amazon Bedrock knowledge base over the policy documents
+  answer: D
+  explanation: |
+    RAG retrieves the relevant, current policy passages at request time and passes them to the model, so weekly
+    changes only need the knowledge base to re-sync, and responses can cite their source documents. No labelled
+    data or retraining is needed.
+  why_wrong:
+    A: Weekly fine-tuning is costly, needs prepared training data, and still cannot cite where an answer came from.
+    B: Continued pre-training is the most expensive option and bakes in outdated versions; it does not give citations.
+    C: Every policy in every prompt wastes tokens, may exceed the context window, and degrades answer quality as the corpus grows.
+  concept: Use RAG when knowledge changes often and answers need sources; fine-tune to change behaviour or style.
+  references: [https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html]
+
+- id: D2-038
+  domain: D2
+  task: '2.2'
+  objective: Reduce training cost with managed Spot Training
+  topic: spot-training
+  services: [Amazon SageMaker AI]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L04]
+  question: |
+    A nightly SageMaker training job takes three hours on on-demand instances. It writes checkpoints to Amazon S3
+    and can finish any time before morning. How can the team cut the training cost the MOST without changing the
+    algorithm?
+  options:
+    A: Enable managed Spot Training with checkpointing and a MaxWaitTimeInSeconds longer than the run time
+    B: Switch the training input mode from File to Pipe
+    C: Use a larger instance type so the job finishes faster
+    D: Run the job in SageMaker local mode on a notebook instance
+  answer: A
+  explanation: |
+    Managed Spot Training uses spare EC2 capacity at a large discount. Because the job checkpoints to S3 and has a
+    flexible deadline, interruptions are resumed from the last checkpoint. MaxWaitTimeInSeconds bounds the total time
+    including waiting for capacity.
+  why_wrong:
+    B: Pipe mode can shorten start-up for large datasets but does not change the instance price.
+    C: A larger instance costs more per hour and rarely makes the job proportionally faster.
+    D: Local mode is for debugging small runs; a notebook instance is not cheaper for a three-hour production job.
+  concept: Flexible, checkpointed training jobs are the textbook case for managed Spot Training.
+  references: [https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html]
+
+- id: D2-039
+  domain: D2
+  task: '2.3'
+  objective: Pick an evaluation metric for an imbalanced classification problem
+  topic: metrics-imbalance
+  services: [Amazon SageMaker AI]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L07]
+  question: |
+    A fraud model is trained on data where 1% of transactions are fraud. A colleague reports 99% accuracy. Which
+    metric gives the MOST useful single view of how well the model finds fraud across thresholds?
+  options:
+    A: Accuracy on a larger test set
+    B: Mean squared error of the predicted probabilities
+    C: Area under the precision-recall curve (PR-AUC)
+    D: R-squared
+  answer: C
+  explanation: |
+    With 1% positives, predicting "not fraud" for everything scores 99% accuracy. PR-AUC summarises precision and
+    recall for the positive class across thresholds and is not inflated by the many easy negatives.
+  why_wrong:
+    A: More test data does not fix accuracy's blindness to the minority class.
+    B: MSE of probabilities (the Brier score) measures calibration, not how well fraud is ranked or found.
+    D: R-squared is a regression metric.
+  concept: For rare positives, judge models with precision, recall and PR-AUC, not accuracy.
+  references: [https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html]

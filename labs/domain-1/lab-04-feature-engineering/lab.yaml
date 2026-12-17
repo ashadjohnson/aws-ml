@@ -1,0 +1,40 @@
+id: D1-L06-LAB
+title: Feature engineering, selection, leakage, pre-training bias and Feature Store definitions
+domain: D1
+lesson: D1-L06
+estimated_minutes: 60
+billable: false
+objectives:
+  - Engineer ratio and cyclical features in a reusable scikit-learn preprocessing pipeline
+  - Rank and select features with mutual information, L1 regularization and permutation importance
+  - Demonstrate target leakage from a future-derived aggregate and fix it with a point-in-time join
+  - Compute pre-training bias metrics (CI, DPL) for age_group before and after oversampling
+  - Generate SageMaker Feature Store feature definitions and optionally create, ingest, read and delete a feature group
+prerequisites:
+  - Lessons D1-L05, D1-L06 (and D1-L08, D1-L09 for steps 3)
+packages: [pandas, numpy, scikit-learn, boto3 (optional AWS step)]
+aws_permissions:
+  - sagemaker:CreateFeatureGroup, sagemaker:DescribeFeatureGroup, sagemaker:DeleteFeatureGroup, sagemaker:AddTags
+  - sagemaker:PutRecord, sagemaker:GetRecord (sagemaker-featurestore-runtime)
+steps:
+  - name: Engineer features and compare baseline vs engineered AUC
+    run: python src/run_features.py
+  - name: Rank and select features (MI, L1, permutation)
+    run: python src/selection.py
+  - name: Leakage demo (future aggregate vs point-in-time join) and pre-training bias (CI, DPL)
+    run: python src/leakage.py && python src/bias_pretraining.py
+  - name: Generate Feature Store feature definitions
+    run: python src/feature_definitions.py
+  - name: Create an online feature group, ingest 50 records, read one back, delete it
+    run: python src/feature_store_aws.py
+    aws: true
+    billable: true
+    creates: ["SageMaker Feature Store online feature group {prefix}-d1l06-customers (deleted at the end of the step; cents)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/feature_store_aws.py --delete-only
+expected_output: |
+  Engineered features raise logistic-regression ROC AUC over the raw numeric baseline.
+  The leaky "all-time ticket count" feature gives an implausibly high AUC; the point-in-time feature does not.
+  Oversampling under_30 customers drives CI toward 0 but leaves DPL unchanged.

@@ -1,0 +1,44 @@
+id: D2-L04-LAB
+title: SageMaker training jobs - script mode contract, local runs, model.tar.gz, CreateTrainingJob, Spot
+domain: D2
+lesson: D2-L04
+estimated_minutes: 50
+billable: false
+objectives:
+  - Prepare train and validation channels exactly as SageMaker mounts them under /opt/ml/input/data/<channel>
+  - Run a script-mode training script locally with SageMaker environment variables (SM_MODEL_DIR, SM_CHANNEL_*)
+  - Emit metrics that a MetricDefinitions regex can parse, and write a failure reason on errors
+  - Package model.tar.gz and inspect what an endpoint would download
+  - Read every field of a CreateTrainingJob request including managed Spot and checkpointing
+  - Optionally run the same script as a real SageMaker training job on Spot capacity
+prerequisites:
+  - Lesson D2-L04
+  - "Optional AWS step: `uv pip install -e '.[sagemaker]'` and an execution role ARN in MLA_SAGEMAKER_ROLE_ARN"
+packages: [scikit-learn, pandas, joblib, sagemaker (optional)]
+aws_permissions:
+  - sagemaker:CreateTrainingJob, sagemaker:DescribeTrainingJob, sagemaker:AddTags
+  - iam:PassRole on the SageMaker execution role
+  - s3:CreateBucket, s3:PutObject, s3:GetObject, s3:ListBucket, s3:DeleteObject, s3:DeleteBucket
+  - logs:GetLogEvents (to stream training logs)
+steps:
+  - name: Prepare train/validation channels
+    run: python src/prepare_data.py
+  - name: Run train.py locally with SageMaker environment variables (and one failing run)
+    run: python src/run_local.py
+  - name: Package and inspect model.tar.gz
+    run: python src/package_model.py
+  - name: Render the CreateTrainingJob request
+    run: python src/render_request.py
+  - name: Run the same script as a SageMaker training job (ml.m5.large, managed Spot)
+    run: python src/launch_sagemaker.py
+    aws: true
+    billable: true
+    creates: ["S3 bucket {prefix}-d2l04-<account>-<region> with the channels", "One training job on ml.m5.large Spot (a few minutes, < $0.05)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/cleanup_aws.py
+expected_output: |
+  "validation:auc=0.6x" (and train:auc around 0.86 - note the gap) printed by train.py;; output/model/model.joblib and metrics.json written.
+  The failing run (learning rate -1) exits non-zero and writes output/failure.
+  output/model.tar.gz contains model.joblib and metrics.json at the archive root.

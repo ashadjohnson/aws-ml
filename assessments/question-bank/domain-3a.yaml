@@ -1,0 +1,458 @@
+# Domain 3 (part A): lessons D3-L01 to D3-L05.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D3-001
+  domain: D3
+  task: '3.1'
+  objective: Package models for SageMaker hosting
+  topic: model-packaging
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: troubleshooting
+  lessons: [D3-L01]
+  question: |
+    A scikit-learn endpoint fails to start. CloudWatch logs show "ModuleNotFoundError: No module named 'lightgbm'"
+    from the custom inference.py. What is the simplest fix when using the SageMaker scikit-learn framework container?
+  options:
+    A: Enable data capture on the endpoint
+    B: Add a requirements.txt listing lightgbm next to inference.py in the source directory (code/)
+    C: Move inference.py into the training data channel
+    D: Increase the endpoint instance size
+  answer: B
+  explanation: |
+    Framework containers install packages from requirements.txt shipped with the inference code (source_dir or
+    model.tar.gz code/ folder) when the container starts.
+  why_wrong:
+    A: Data capture records requests and responses; it does not affect dependencies.
+    C: Training channels are not used by the hosting container.
+    D: A larger instance does not install missing Python packages.
+  concept: Framework containers install requirements.txt from the inference code directory.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/your-algorithms-inference-code.html
+
+- id: D3-002
+  domain: D3
+  task: '3.1'
+  objective: Implement inference handler functions
+  topic: inference-handlers
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L01]
+  question: |
+    In a SageMaker framework container's inference.py, which function should deserialize a text/csv request body
+    into the object the model expects?
+  options:
+    A: predict_fn
+    B: model_fn
+    C: input_fn
+    D: output_fn
+  answer: C
+  explanation: |
+    model_fn loads the model once, input_fn parses the request by content type, predict_fn runs inference and
+    output_fn serializes the response.
+  why_wrong:
+    A: predict_fn calls the model on already-parsed input.
+    B: model_fn loads the model from the model directory.
+    D: output_fn serializes predictions into the response.
+  concept: model_fn -> input_fn -> predict_fn -> output_fn.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/your-algorithms-inference-code.html
+
+- id: D3-003
+  domain: D3
+  task: '3.2'
+  objective: Bring a custom container
+  topic: custom-containers
+  services: [Amazon SageMaker, Amazon ECR]
+  difficulty: hard
+  type: multiple-response
+  lessons: [D3-L01]
+  question: |
+    A team builds its own inference container image for SageMaker hosting. Which TWO requirements must the
+    container meet? (Choose TWO.)
+  options:
+    A: Read the model from /opt/ml/input/data/train
+    B: Respond to GET /ping with HTTP 200 when healthy
+    C: Listen on port 22 for SSH
+    D: Be stored in Docker Hub only
+    E: Accept inference requests on POST /invocations on port 8080
+  answer: [B, E]
+  explanation: |
+    SageMaker health-checks containers with GET /ping and sends inference requests to POST /invocations on port
+    8080. Model artifacts are extracted to /opt/ml/model, and images are pulled from Amazon ECR.
+  why_wrong:
+    A: /opt/ml/input/data is used by training; hosted models are extracted to /opt/ml/model.
+    C: SageMaker does not use SSH to communicate with hosting containers.
+    D: SageMaker pulls images from Amazon ECR (private registries are possible for some cases, but Docker Hub only is
+      wrong).
+  concept: Hosting contract = /ping + /invocations on 8080, model in /opt/ml/model.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/your-algorithms-inference-code.html
+
+- id: D3-004
+  domain: D3
+  task: '3.1'
+  objective: Choose the right inference option
+  topic: inference-options
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L02]
+  question: |
+    A document-analysis model receives requests with 300 MB payloads that take up to 20 minutes each to process.
+    Traffic arrives in bursts with idle hours in between. Clients can poll for results. Which option fits BEST?
+  options:
+    A: A real-time endpoint
+    B: Serverless Inference
+    C: Batch Transform triggered per request
+    D: SageMaker Asynchronous Inference with autoscaling to zero instances
+  answer: D
+  explanation: |
+    Asynchronous Inference queues requests, accepts payloads up to 1 GB with processing up to one hour, writes
+    results to S3 and can scale to zero when idle.
+  why_wrong:
+    A: Real-time endpoints limit payloads to 6 MB and responses to 60 seconds.
+    B: Serverless Inference limits payloads to 4 MB and has a 60-second timeout.
+    C: Batch Transform is for scheduled bulk jobs; starting one per request adds minutes of overhead.
+  concept: Large payloads and long processing with near-real-time need -> async inference.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html
+
+- id: D3-005
+  domain: D3
+  task: '3.1'
+  objective: Choose serverless inference
+  topic: inference-options
+  services: [Amazon SageMaker Serverless Inference]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L02]
+  question: |
+    An internal tool calls a small model a few hundred times per day at unpredictable times. Payloads are 50 KB and
+    occasional cold-start delays of a few seconds are acceptable. The team wants to pay nothing when idle. Which
+    option fits BEST?
+  options:
+    A: A real-time endpoint on an ml.m5.xlarge instance running 24/7
+    B: SageMaker Serverless Inference
+    C: A multi-model endpoint on GPU instances
+    D: Asynchronous Inference with a minimum of one instance
+  answer: B
+  explanation: |
+    Serverless Inference scales with traffic and bills per request duration and memory, with no charge while idle;
+    cold starts are acceptable here.
+  why_wrong:
+    A: An always-on instance bills every hour even when idle.
+    C: GPU multi-model endpoints are for many models with steady traffic and are expensive when idle.
+    D: Keeping one async instance running bills continuously.
+  concept: Intermittent, small, latency-tolerant traffic -> serverless.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html
+
+- id: D3-006
+  domain: D3
+  task: '3.1'
+  objective: Run offline bulk inference
+  topic: batch-transform
+  services: [Amazon SageMaker Batch Transform]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D3-L02]
+  question: |
+    Every night, 40 million customer records in S3 must be scored and the results written back to S3 for a morning
+    report. No one needs individual predictions in real time. Which option is MOST cost-effective?
+  options:
+    A: Amazon Bedrock on-demand invocations
+    B: SageMaker Batch Transform
+    C: Serverless Inference with one request per record
+    D: A real-time endpoint kept running for the nightly job
+  answer: B
+  explanation: |
+    Batch Transform provisions instances for the job, splits and processes the S3 input in parallel, writes outputs
+    to S3 and releases the instances when done.
+  why_wrong:
+    A: Bedrock hosts foundation models; this is a custom model scoring job.
+    C: 40 million individual requests is slow and costly compared with batch processing.
+    D: A persistent endpoint bills all day for a nightly job and adds request overhead.
+  concept: Scheduled bulk scoring with no real-time need -> Batch Transform.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html
+
+- id: D3-007
+  domain: D3
+  task: '3.1'
+  objective: Host many models efficiently
+  topic: multi-model-endpoints
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L03]
+  question: |
+    A SaaS company trains one small XGBoost model per customer (3,000 models, same framework). Most models are
+    called rarely, a few are called often. Which hosting option minimizes cost?
+  options:
+    A: A multi-container endpoint with 3,000 containers
+    B: A multi-model endpoint that loads models from S3 on demand and caches popular ones
+    C: One Batch Transform job per request
+    D: 3,000 separate real-time endpoints
+  answer: B
+  explanation: |
+    Multi-model endpoints serve many models with the same container from a shared fleet, loading from S3 on first
+    use and evicting least-recently-used models when memory is needed.
+  why_wrong:
+    A: Multi-container endpoints support up to 15 containers, for different frameworks or pipelines.
+    C: Batch jobs per request add minutes of start-up and do not serve online traffic.
+    D: Thousands of endpoints means thousands of always-on instances.
+  concept: Many same-framework models with uneven traffic -> MME.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/multi-model-endpoints.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/multi-container-endpoints.html
+
+- id: D3-008
+  domain: D3
+  task: '3.1'
+  objective: Combine containers in one endpoint
+  topic: multi-container-endpoints
+  services: [Amazon SageMaker]
+  difficulty: hard
+  type: multiple-choice
+  lessons: [D3-L03]
+  question: |
+    A team wants one endpoint to run a preprocessing container (scikit-learn), then a model container (PyTorch),
+    then a postprocessing container, in sequence for each request. Which SageMaker feature does this?
+  options:
+    A: Asynchronous Inference
+    B: Two production variants with traffic split 50/50
+    C: An inference pipeline (serial inference on a multi-container endpoint)
+    D: A multi-model endpoint
+  answer: C
+  explanation: |
+    Inference pipelines chain 2 to 15 containers on the same instances, passing each container's output to the next
+    with low latency.
+  why_wrong:
+    A: Async inference changes request handling, not container chaining.
+    B: Production variants split traffic between alternatives; they do not run in sequence.
+    D: MMEs serve many models from one container type; they do not chain containers.
+  concept: Serial pre/model/post containers -> inference pipeline.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/multi-model-endpoints.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/multi-container-endpoints.html
+
+- id: D3-009
+  domain: D3
+  task: '3.1'
+  objective: Deploy to edge devices
+  topic: deployment-targets
+  services: [AWS IoT Greengrass, Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L03]
+  question: |
+    A factory runs defect detection on cameras with intermittent internet connectivity. Predictions must continue
+    when the connection is down. Which deployment approach fits BEST?
+  options:
+    A: Batch Transform once a day
+    B: A SageMaker real-time endpoint in the nearest Region
+    C: SageMaker Serverless Inference
+    D: Deploy the model to edge devices with AWS IoT Greengrass and run inference locally
+  answer: D
+  explanation: |
+    Running the model on local devices removes the dependency on connectivity; Greengrass manages deployment and
+    updates of components and models to the edge.
+  why_wrong:
+    A: Daily batch scoring cannot support real-time defect detection.
+    B: Cloud endpoints are unreachable when the connection drops.
+    C: Serverless endpoints are also in the cloud.
+  concept: Offline or ultra-low-latency needs -> edge deployment.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/multi-model-endpoints.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/multi-container-endpoints.html
+
+- id: D3-010
+  domain: D3
+  task: '3.2'
+  objective: Configure endpoint autoscaling
+  topic: autoscaling
+  services: [Amazon SageMaker, Application Auto Scaling]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L04]
+  question: |
+    Which metric is the standard target-tracking metric for scaling a SageMaker real-time endpoint variant on
+    request load?
+  options:
+    A: DiskQueueDepth
+    B: CPUCreditBalance
+    C: NetworkPacketsIn of the client application
+    D: SageMakerVariantInvocationsPerInstance
+  answer: D
+  explanation: |
+    Target tracking on SageMakerVariantInvocationsPerInstance keeps the average invocations per instance near the
+    target value, adding or removing instances as load changes.
+  why_wrong:
+    A: Disk queue depth is a storage metric.
+    B: CPU credits apply to burstable EC2 instances, not SageMaker variant scaling.
+    C: The client's network packets are not a SageMaker scaling metric.
+  concept: Scale endpoints on invocations per instance (or custom metrics such as concurrency).
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-prerequisites.html
+
+- id: D3-011
+  domain: D3
+  task: '3.2'
+  objective: Handle predictable traffic spikes
+  topic: autoscaling
+  services: [Amazon SageMaker, Application Auto Scaling]
+  difficulty: hard
+  type: scenario
+  lessons: [D3-L04]
+  question: |
+    An endpoint's traffic jumps 10x every weekday at 09:00 for one hour. Target tracking reacts, but p99 latency is
+    poor for the first 10 minutes while instances start. What should be added?
+  options:
+    A: A longer scale-in cooldown
+    B: A larger maximum capacity only
+    C: A scheduled scaling action that raises minimum capacity shortly before 09:00
+    D: Disable autoscaling and run peak capacity all day
+  answer: C
+  explanation: |
+    Scheduled scaling pre-provisions capacity for a known spike, while target tracking still handles unexpected
+    variation.
+  why_wrong:
+    A: Scale-in cooldown affects removing instances, not how fast capacity arrives at 09:00.
+    B: A higher maximum does not make scale-out faster.
+    D: Running peak capacity all day multiplies cost for one hour of need.
+  concept: Predictable spikes -> scheduled scaling; unpredictable -> target tracking.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-prerequisites.html
+
+- id: D3-012
+  domain: D3
+  task: '3.2'
+  objective: Select instance types for inference
+  topic: compute-selection
+  services: [Amazon SageMaker Inference Recommender, AWS Inferentia]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L04]
+  question: |
+    A team does not know which instance type gives the lowest cost per inference for its model at a 100 ms p99
+    latency target. Which SageMaker capability answers this with load tests?
+  options:
+    A: SageMaker Clarify
+    B: SageMaker Ground Truth
+    C: SageMaker Data Wrangler
+    D: SageMaker Inference Recommender
+  answer: D
+  explanation: |
+    Inference Recommender runs benchmark and load tests on candidate instance types and reports latency,
+    throughput and cost so you can pick a configuration that meets the target.
+  why_wrong:
+    A: Clarify handles bias and explainability.
+    B: Ground Truth labels data.
+    C: Data Wrangler prepares data.
+  concept: Inference Recommender for instance selection under latency targets.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-prerequisites.html
+
+- id: D3-013
+  domain: D3
+  task: '3.2'
+  objective: Use infrastructure as code
+  topic: infrastructure-as-code
+  services: [AWS CloudFormation, AWS CDK]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L05]
+  question: |
+    A team must create identical SageMaker endpoints, IAM roles and VPC settings in dev, staging and prod accounts,
+    with changes reviewed in pull requests. Which approach fits BEST?
+  options:
+    A: Create resources manually in the console and document the steps
+    B: Copy resources between accounts with the AWS CLI each time
+    C: Use one account for all environments
+    D: Define the resources as code (CloudFormation, CDK or Terraform) and deploy the same templates with per-environment
+      parameters
+  answer: D
+  explanation: |
+    Infrastructure as code makes environments reproducible, reviewable and auditable; parameters capture the
+    differences between stages.
+  why_wrong:
+    A: Manual console work drifts between environments and is not reviewable.
+    B: Ad hoc CLI copying is error-prone and not declarative.
+    C: Mixing environments in one account weakens isolation and blast-radius control.
+  concept: IaC + parameters for consistent multi-environment deployments.
+  references:
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html
+
+- id: D3-014
+  domain: D3
+  task: '3.2'
+  objective: Preview infrastructure changes
+  topic: infrastructure-as-code
+  services: [AWS CloudFormation]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L05]
+  question: |
+    Before updating a production CloudFormation stack that hosts a SageMaker endpoint, an engineer wants to see
+    whether any resource will be replaced. What should they use?
+  options:
+    A: A CloudFormation change set
+    B: CloudFormation drift detection
+    C: Stack termination protection
+    D: A stack policy that denies all updates
+  answer: A
+  explanation: |
+    Change sets show the actions an update will take, including which resources will be modified or replaced,
+    before you execute it.
+  why_wrong:
+    B: Drift detection compares the stack with actual resource configuration, not a proposed update.
+    C: Termination protection prevents stack deletion; it does not preview updates.
+    D: A deny-all stack policy blocks updates rather than previewing them.
+  concept: Change sets preview updates; drift detection finds out-of-band changes.
+  references:
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html
+
+- id: D3-015
+  domain: D3
+  task: '3.2'
+  objective: Manage Terraform state safely
+  topic: terraform
+  services: [Amazon S3, AWS KMS]
+  difficulty: hard
+  type: multiple-response
+  lessons: [D3-L05]
+  question: |
+    Several engineers apply Terraform to the same ML infrastructure. Which TWO practices are essential?
+    (Choose TWO.)
+  options:
+    A: Put AWS access keys in the provider block
+    B: Store state in a remote backend such as encrypted, versioned S3 with state locking
+    C: Review terraform plan output before every apply
+    D: Commit terraform.tfstate to the Git repository
+    E: Let each engineer keep a local state file
+  answer: [B, C]
+  explanation: |
+    A shared, locked, encrypted remote state prevents conflicting applies and protects secrets in state; reviewing
+    the plan catches destructive changes before they happen.
+  why_wrong:
+    A: Hardcoded keys are a security risk; use roles or profiles.
+    D: State can contain secrets and changes constantly; it does not belong in Git.
+    E: Separate local states diverge and cause conflicting or duplicate resources.
+  concept: Remote locked state and plan review.
+  references:
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html

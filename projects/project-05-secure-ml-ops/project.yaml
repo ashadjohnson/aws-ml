@@ -1,0 +1,62 @@
+id: P5
+title: Secure ML Operations - posture, CloudTrail detection, monitoring and retraining, GenAI guardrails and spend
+domain: D4
+domains: [D4, D3]
+estimated_minutes: 150
+billable: false
+objectives:
+  - Audit an ML account against 21 controls across IAM, KMS, VPC, S3, CloudTrail, CloudWatch, Model Monitor and operations
+  - Detect risky activity in CloudTrail (trail tampering, key deletion, public buckets, credential misuse, unapproved model approvals)
+  - Operate a model for 12 months with data quality and model quality monitoring, alarms and three retraining policies
+  - Explain why the drift alarm leads and the quality alarm lags (ground-truth delay), and price the retraining decision
+  - "(C02) Protect a GenAI assistant with denied topics, content and prompt-attack filters, PII handling and contextual grounding"
+  - "(C02) Attribute token spend to applications, detect anomalies and size routing and prompt-caching savings"
+  - "[Advanced] Deploy KMS, CloudTrail with data events, metric filters and alarms; run Model Monitor on the P3 endpoint"
+prerequisites:
+  - Domain 4 lessons and labs (D4-L01, D4-L03, D4-L05, D4-L07)
+  - Capstone P3 for the optional Model Monitor step (endpoint kept with --keep)
+  - "Optional AWS steps: Terraform >= 1.5, uv sync --extra sagemaker, MLA_SAGEMAKER_ROLE_ARN, MLA_BUCKET; Bedrock access for the guardrail step"
+packages: [scikit-learn, pandas, numpy, pyyaml, terraform (AWS steps), sagemaker and boto3 (AWS steps)]
+aws_permissions:
+  - "Terraform: kms:CreateKey/PutKeyPolicy/EnableKeyRotation/ScheduleKeyDeletion, cloudtrail:CreateTrail/PutEventSelectors/StartLogging, s3, logs, cloudwatch:PutMetricAlarm, sns, iam:CreateRole/PutRolePolicy/PassRole"
+  - sagemaker:CreateProcessingJob, CreateMonitoringSchedule, DeleteMonitoringSchedule, DescribeEndpoint; iam:PassRole
+  - bedrock:CreateGuardrail, DeleteGuardrail, ApplyGuardrail
+steps:
+  - name: Posture check - insecure vs remediated account (21 controls)
+    run: python src/posture_check.py config/account-insecure.yaml config/account-secure.yaml
+  - name: CloudTrail audit - a month of records, 7 detection rules
+    run: python src/cloudtrail_audit.py
+  - name: 12 months of operations - monitors, alarms, three retraining policies, cost sensitivity
+    run: python src/operations_simulation.py
+  - name: "(C02) GenAI guardrails - 14 conversations through topic, content, PII and grounding policies"
+    run: python src/genai_guardrails.py
+  - name: "(C02) Token spend - attribution, anomalies, routing and caching savings"
+    run: python src/token_spend.py
+  - name: Write the security and operations review (output/ops_report.md)
+    run: python src/ops_report.py
+  - name: "[Advanced] KMS key, CloudTrail with S3 data events, metric filters + alarms, encrypted SNS (Terraform)"
+    run: python src/deploy_aws.py
+    aws: true
+    billable: true
+    creates: ["KMS customer managed key (~$1/month), CloudTrail trail + bucket, log group, 5 metric filters, 7 alarms (~$0.70/month), SNS topic"]
+  - name: "[Advanced] Model Monitor baseline + hourly data quality schedule on the P3 endpoint"
+    run: python src/model_monitor_aws.py --create
+    aws: true
+    billable: true
+    creates: ["1 baselining processing job (~$0.02)", "hourly monitoring schedule (~$0.03 per run) - delete it with model_monitor_aws.py --delete"]
+  - name: "[Advanced] Bedrock guardrail: create it and compare ApplyGuardrail with the local results"
+    run: python src/genai_guardrails.py --create && python src/genai_guardrails.py --aws
+    aws: true
+    billable: true
+    creates: ["a Bedrock guardrail (no charge until applied); 14 ApplyGuardrail calls (about $0.01)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean terraform/.terraform terraform/terraform.tfstate terraform/terraform.tfstate.backup terraform/.terraform.lock.hcl
+  aws: python src/model_monitor_aws.py --delete; python src/genai_guardrails.py --delete; python src/destroy_aws.py
+expected_output: |
+  Posture: insecure account 2/21 (7 high, 9 medium, 3 low); remediated 21/21.
+  CloudTrail: ~1,700 records, 7 findings (3 critical, 3 high, 1 medium), no false positives.
+  Operations: never ~$256k, monthly ~$169k, triggered ~$184k at $250 per retrain; triggered becomes cheapest from ~$2,000 per retrain.
+  Drift alarm in month 6, quality alarm in month 7 (labels arrive a month late).
+  Guardrails: 13/14 correct, 0 false blocks; the obfuscated prompt injection gets through (the lesson).
+  Token spend: ~$1,014/month; day-21 spike detected; ~$820/month of savings identified.

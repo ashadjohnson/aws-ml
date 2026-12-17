@@ -1,0 +1,2 @@
+# Extra packages installed by the SageMaker scikit-learn container at startup (pin versions).
+pandas>=1.5

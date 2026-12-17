@@ -1,0 +1,44 @@
+id: D4-L07-LAB
+title: Secure the ML network - VPC endpoints, isolation, encryption and bucket policies
+domain: D4
+lesson: D4-L07
+estimated_minutes: 60
+billable: false
+objectives:
+  - Identify the network paths that let ML workloads reach the internet (public subnets, NAT, open security groups, notebook internet access)
+  - Choose the VPC endpoints a private SageMaker workload needs (S3 gateway; SageMaker API/runtime, STS, Logs, ECR, KMS interface)
+  - Require encryption at rest (KMS for volumes, artifacts, data capture) and in transit (TLS-only bucket policy, inter-container encryption)
+  - Restrict bucket access to a VPC endpoint with aws:SourceVpce
+  - Check a Terraform module against the same rules, and optionally deploy it
+prerequisites:
+  - Lessons D4-L07 and D4-L06 (and D4-L05)
+  - "Optional AWS step: Terraform >= 1.5 and AWS credentials"
+packages: [none beyond the course; terraform (optional)]
+aws_permissions:
+  - ec2:CreateVpc, ec2:CreateSubnet, ec2:CreateRouteTable, ec2:CreateSecurityGroup, ec2:CreateVpcEndpoint, ec2:CreateFlowLogs and the matching Delete*/Describe*
+  - kms:CreateKey, kms:CreateAlias, kms:ScheduleKeyDeletion, kms:EnableKeyRotation
+  - s3:CreateBucket, s3:PutBucketPolicy, s3:PutEncryptionConfiguration, s3:PutBucketPublicAccessBlock, s3:DeleteBucket
+  - logs:CreateLogGroup, logs:DeleteLogGroup; iam:CreateRole, iam:PutRolePolicy, iam:PassRole, iam:DeleteRole
+steps:
+  - name: Validate the environment as found (expect many findings)
+    run: python src/network_validator.py config/insecure.json --expect-findings
+  - name: Validate the hardened environment (expect none)
+    run: python src/network_validator.py config/secure.json
+  - name: "Practice: fix your copy of the insecure config (output/my_config.json) and rerun this step"
+    run: python src/network_validator.py --practice
+  - name: Check the Terraform module with the same rules
+    run: python src/tf_check.py
+  - name: "[Advanced] Deploy the private ML network with Terraform"
+    run: python src/deploy_aws.py
+    aws: true
+    billable: true
+    creates: ["VPC with 7 interface endpoints (~$0.07/hour, ~$50/month until destroyed), S3 gateway endpoint, KMS key ($1/month), bucket, flow logs"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean terraform/.terraform terraform/terraform.tfstate terraform/terraform.tfstate.backup terraform/.terraform.lock.hcl
+  aws: python src/destroy_aws.py
+expected_output: |
+  insecure.json: 11 errors and 11 warnings across VPC, security groups, training job, endpoint, notebook, Studio and bucket.
+  secure.json: 0 errors, 0 warnings.
+  Practice: progress line "fixed N of 22 findings" (ungraded).
+  Terraform module: all 10 static rules PASS; terraform validate runs only if Terraform is installed.
