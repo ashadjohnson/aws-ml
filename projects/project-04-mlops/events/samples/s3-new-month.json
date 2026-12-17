@@ -1,0 +1,2 @@
+{"version": "0", "source": "aws.s3", "detail-type": "Object Created", "region": "us-east-1",
+ "detail": {"bucket": {"name": "mla-local-bucket"}, "object": {"key": "data/monthly/2025-04/transactions.csv", "size": 1873211}, "reason": "PutObject"}}

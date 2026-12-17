@@ -1,0 +1,2 @@
+{"current": "fraud-explainer-v1", "candidate": "fraud-explainer-v2",
+ "gate": {"min_pass_rate": 1.0, "max_pii_leaks": 0, "max_injection_failures": 0, "max_avg_words": 60}}

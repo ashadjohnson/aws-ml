@@ -1,0 +1,2 @@
+{"version": "0", "source": "aws.sagemaker", "detail-type": "SageMaker Model Package State Change", "region": "us-east-1",
+ "detail": {"ModelPackageGroupName": "mla-fraud-detector", "ModelPackageVersion": 4, "ModelApprovalStatus": "PendingManualApproval"}}

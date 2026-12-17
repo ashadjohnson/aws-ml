@@ -1,0 +1,2 @@
+{"version": "0", "source": "aws.s3", "detail-type": "Object Created", "region": "us-east-1",
+ "detail": {"bucket": {"name": "mla-local-bucket"}, "object": {"key": "models/v3/model.tar.gz", "size": 84211}, "reason": "PutObject"}}

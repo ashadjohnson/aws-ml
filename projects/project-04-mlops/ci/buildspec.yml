@@ -1,0 +1,16 @@
+# Example AWS CodeBuild buildspec for the Build stage of the release pipeline (the CodePipeline equivalent of
+# src/cicd.py). CodeBuild assumes a service role; no credentials belong in this file.
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install uv
+      - uv sync
+  build:
+    commands:
+      - cd projects/project-04-mlops
+      - uv run python src/ci_checks.py
+artifacts:
+  files: [projects/project-04-mlops/output/ci_report.json]

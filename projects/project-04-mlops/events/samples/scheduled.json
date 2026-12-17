@@ -1,0 +1,1 @@
+{"version": "0", "source": "aws.events", "detail-type": "Scheduled Event", "region": "us-east-1", "resources": ["arn:aws:events:us-east-1:111122223333:rule/mla-academy-p4-monthly"], "detail": {}}
