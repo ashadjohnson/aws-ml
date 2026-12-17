@@ -1,0 +1,52 @@
+id: P1
+title: ML Data Engineering Pipeline - ingest, validate, catalog, label and prepare fraud data
+domain: D1
+domains: [D1]
+estimated_minutes: 120
+billable: false
+objectives:
+  - Land raw event files and validate every delivery with a Lambda handler that quarantines bad files
+  - Run a Glue-style ETL job with a bookmark that deduplicates, types and partitions data as Parquet
+  - Publish the table to the Glue Data Catalog with partition projection and query it the Athena way
+  - Consolidate labels from five annotators with majority and accuracy-weighted voting; measure agreement with Cohen's kappa
+  - Produce time-split, model-ready datasets with a SageMaker Processing script, a manifest and data-quality checks
+  - "[Advanced] Deploy the same pipeline to AWS with Terraform and run the processing script as a SageMaker Processing job"
+prerequisites:
+  - Domain 1 lessons (D1-L01 to D1-L09) and labs D1-L01-LAB, D1-L03-LAB, D1-L04-LAB
+  - "Optional AWS steps: Terraform >= 1.5, AWS credentials, MLA_SAGEMAKER_ROLE_ARN and the sagemaker extra for step 7"
+packages: [pandas, pyarrow, numpy, boto3 (AWS steps), sagemaker (step 7), terraform (AWS steps)]
+aws_permissions:
+  - s3:CreateBucket, s3:PutObject, s3:GetObject, s3:ListBucket, s3:DeleteObject, s3:DeleteBucket, s3:PutBucketNotification and bucket configuration
+  - lambda:CreateFunction, lambda:AddPermission, lambda:DeleteFunction; iam:CreateRole, iam:PutRolePolicy, iam:PassRole, iam:DeleteRole*
+  - glue:CreateDatabase, glue:CreateTable, glue:UpdateTable, glue:DeleteDatabase; athena:CreateWorkGroup, athena:StartQueryExecution, athena:GetQuery*
+  - sagemaker:CreateProcessingJob, sagemaker:DescribeProcessingJob (step 7)
+steps:
+  - name: Land 90 days of raw JSON Lines events (with duplicates and two broken deliveries)
+    run: python src/generate_raw.py
+  - name: Validate every raw file with the Lambda handler (local S3 events)
+    run: python src/lambda_validate.py
+  - name: Glue-style ETL to partitioned Parquet + catalog, then Athena-style queries
+    run: python src/etl_job.py && python src/query_curated.py
+  - name: Label quality - five annotators, majority vs weighted vote, Cohen's kappa, review routing
+    run: python src/label_quality.py
+  - name: SageMaker Processing script - features, time-based split, manifest, data quality
+    run: python src/processing_features.py
+  - name: "[Advanced] Deploy the lake with Terraform, land files in S3, create the Glue table, query with Athena"
+    run: python src/deploy_aws.py
+    aws: true
+    creates: ["S3 bucket, Lambda validator + role, Glue database/table, Athena workgroup (idle cost ~$0; queries and invocations cost cents)"]
+  - name: Run the processing script as a SageMaker Processing job
+    run: python src/processing_aws.py
+    aws: true
+    billable: true
+    creates: ["SageMaker Processing job on 1 x ml.m5.large for ~3 minutes (about $0.02)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean terraform/.terraform terraform/.build terraform/terraform.tfstate terraform/terraform.tfstate.backup terraform/.terraform.lock.hcl
+  aws: python src/destroy_aws.py
+expected_output: |
+  92 raw files: 90 validated, 2 quarantined (truncated JSON; schema drift).
+  ETL: 20,150 rows in, 150 duplicates removed, 3 monthly partitions, Parquet ~88% smaller than JSON.
+  Pruned query reads ~8% of a full scan; electronics has the highest fraud rate.
+  Labels: weighted vote ~0.98 accuracy vs majority ~0.97 and best single annotator ~0.94; ~33 items routed to review.
+  Processing: train/validation/test CSVs (label first, no header), time-ordered with no ID overlap.
