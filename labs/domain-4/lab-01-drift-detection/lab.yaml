@@ -1,0 +1,41 @@
+id: D4-L01-LAB
+title: Detect data drift and data-quality violations the way SageMaker Model Monitor does
+domain: D4
+lesson: D4-L01
+estimated_minutes: 50
+billable: false
+objectives:
+  - Suggest a baseline (statistics.json and constraints.json) from training data
+  - Compute PSI and Kolmogorov-Smirnov drift scores and rank features by severity
+  - Produce constraint_violations.json with completeness, categorical, data-type and baseline-drift checks
+  - Catch an upstream unit bug that pure distribution checks describe only vaguely
+  - Render (and optionally create) a Model Monitor data-quality schedule for a real endpoint
+prerequisites:
+  - Lesson D4-L01 (and D1-L05 for distributions)
+  - "Optional AWS step: an endpoint with data capture enabled (D3-L01-LAB) and an S3 bucket"
+packages: [pandas, numpy, scipy (installed with scikit-learn), boto3 (optional AWS step)]
+aws_permissions:
+  - sagemaker:CreateMonitoringSchedule, sagemaker:DeleteMonitoringSchedule, sagemaker:AddTags
+  - s3:PutObject on your bucket; iam:PassRole on the SageMaker execution role
+steps:
+  - name: Create baseline, stable and drifted windows (with a unit bug)
+    run: python src/make_windows.py
+  - name: Suggest the baseline (statistics.json, constraints.json)
+    run: python src/baseline.py
+  - name: Check both windows (constraint violations, PSI, KS)
+    run: python src/drift.py
+  - name: Render the Model Monitor schedule request (local)
+    run: python src/model_monitor_aws.py
+  - name: Create an hourly data-quality monitoring schedule on your endpoint
+    run: python src/model_monitor_aws.py --create
+    aws: true
+    billable: true
+    creates: ["Model Monitor schedule {prefix}-churn-data-quality: one ml.m5.large processing job per hour (about $0.03 each) until deleted"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/model_monitor_aws.py --delete
+expected_output: |
+  window_stable: 0 violations, every PSI below 0.01.
+  window_drift: violations for plan (new value 'enterprise' and drift), monthly_fee (range_check ~98x, drift),
+  usage_hours and support_calls (baseline_drift_check), age (completeness_check). Top PSI features are "major" (>= 0.25).
