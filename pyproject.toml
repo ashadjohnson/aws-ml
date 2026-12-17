@@ -6,7 +6,7 @@ readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 authors = [{ name = "AWS ML Engineer Academy contributors" }]
-keywords = ["aws", "sagemaker", "machine-learning", "certification", "mla-c01", "cli"]
+keywords = ["aws", "sagemaker", "machine-learning", "certification", "mla-c01", "mla-c02", "cli"]
 classifiers = [
     "Programming Language :: Python :: 3.12",
     "Environment :: Console",
@@ -25,7 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Heavy, optional: only needed for labs/projects that call SageMaker or train XGBoost.
-sagemaker = ["sagemaker>=2.200"]
+sagemaker = ["sagemaker>=2.200,<3"]  # labs use the v2 Estimator/Model API
 xgboost = ["xgboost>=2.0"]
 
 [project.scripts]
