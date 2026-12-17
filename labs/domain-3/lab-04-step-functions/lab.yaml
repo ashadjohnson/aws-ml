@@ -1,0 +1,47 @@
+id: D3-L07-LAB
+title: Orchestrate retraining with Step Functions and EventBridge (validate, simulate, match events, deploy)
+domain: D3
+lesson: D3-L07
+estimated_minutes: 60
+billable: false
+objectives:
+  - Statically validate an Amazon States Language definition (reachability, Choice defaults, Retry/Catch, timeouts)
+  - Simulate executions locally, including Retry with exponential backoff and Catch into a notification path
+  - Use ResultPath to keep the original input and the error together
+  - Write and test EventBridge event patterns with prefix, suffix, numeric and anything-but matching
+  - "[Advanced] Deploy S3 -> EventBridge -> Step Functions with Terraform and trigger it with a real upload"
+prerequisites:
+  - Lesson D3-L07 (and D3-L06)
+  - "Optional AWS steps: Terraform >= 1.5 and AWS credentials"
+packages: [none beyond the course; terraform (optional)]
+aws_permissions:
+  - s3:CreateBucket, s3:PutBucketNotification, s3:PutObject, s3:DeleteBucket and related bucket configuration
+  - lambda:CreateFunction, lambda:DeleteFunction; sns:CreateTopic, sns:DeleteTopic
+  - states:CreateStateMachine, states:DeleteStateMachine, states:ListExecutions, states:DescribeExecution, states:GetExecutionHistory
+  - events:PutRule, events:PutTargets, events:DeleteRule, events:RemoveTargets
+  - iam:CreateRole, iam:PutRolePolicy, iam:PassRole, iam:DeleteRole, iam:DeleteRolePolicy
+steps:
+  - name: Validate the retraining state machine
+    run: python src/asl_validate.py statemachine/retrain.asl.json
+  - name: Run the validator on a deliberately broken definition
+    run: python src/asl_validate.py statemachine/broken.asl.json --expect-problems
+  - name: Simulate five executions with mocked task results (retry, catch, choice)
+    run: python src/simulate.py
+  - name: Test EventBridge rules against sample events
+    run: python src/event_patterns.py
+  - name: "[Advanced] Deploy S3, EventBridge rule, Lambda, SNS and the state machine with Terraform"
+    run: python src/deploy_aws.py
+    aws: true
+    creates: ["S3 bucket, SNS topic, Lambda function, Step Functions state machine, EventBridge rule, 4 IAM roles (all free when idle)"]
+  - name: Upload a 10-row file and watch the workflow stop at validation (no training job)
+    run: python src/trigger_aws.py
+    aws: true
+    creates: ["One small S3 object and one Step Functions execution (well within free tier)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean terraform/.terraform terraform/.build terraform/terraform.tfstate terraform/terraform.tfstate.backup terraform/.terraform.lock.hcl
+  aws: python src/destroy_aws.py
+expected_output: |
+  retrain.asl.json: 6 states, 0 problems. broken.asl.json: 8 problems (Choice without Default, missing state, unreachable states, .sync task without Retry/Catch/TimeoutSeconds, no machine timeout).
+  Simulation: happy-path and throttled-once SUCCEEDED (one retry, 30 s backoff); too-few-rows, training-keeps-failing and lambda-bug FAILED via NotifyFailure.
+  Patterns: new-raw-data matches only s3-raw-csv; not-csv-uploads matches the _SUCCESS marker and the model artifact.

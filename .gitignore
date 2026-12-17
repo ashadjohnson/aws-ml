@@ -34,3 +34,6 @@ credentials
 *.sqlite3
 *.db
 .claude-prompts/
+
+# Terraform build artifacts
+**/terraform/.build/

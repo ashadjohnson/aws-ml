@@ -1,0 +1,1 @@
+{"version":"0","id":"e4","source":"aws.s3","account":"111122223333","region":"us-east-1","detail-type":"Object Created","detail":{"bucket":{"name":"someone-elses-bucket"},"object":{"key":"raw/data.csv","size":2048}}}

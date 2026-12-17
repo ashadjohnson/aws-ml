@@ -1,0 +1,58 @@
+{
+  "Comment": "Retrain the churn model when new data lands in raw/. Placeholders ${...} are filled by Terraform templatefile() or by the local tools.",
+  "StartAt": "ValidateData",
+  "TimeoutSeconds": 14400,
+  "States": {
+    "ValidateData": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${validate_function_arn}", "Payload.$": "$"},
+      "ResultSelector": {"valid.$": "$.Payload.valid", "rows.$": "$.Payload.rows", "reason.$": "$.Payload.reason"},
+      "ResultPath": "$.validation",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException", "Lambda.SdkClientException"],
+                 "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "Next": "IsValid"
+    },
+    "IsValid": {
+      "Type": "Choice",
+      "Choices": [{"And": [{"Variable": "$.validation.valid", "BooleanEquals": true},
+                           {"Variable": "$.validation.rows", "NumericGreaterThanEquals": 1000}],
+                   "Next": "Train"}],
+      "Default": "NotifyFailure"
+    },
+    "Train": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sagemaker:createTrainingJob.sync",
+      "Parameters": {
+        "TrainingJobName.$": "States.Format('churn-{}', $$.Execution.Name)",
+        "AlgorithmSpecification": {"TrainingImage": "${training_image}", "TrainingInputMode": "File"},
+        "RoleArn": "${training_role_arn}",
+        "HyperParameters": {"objective": "binary:logistic", "num_round": "200", "eval_metric": "auc"},
+        "InputDataConfig": [{"ChannelName": "train", "ContentType": "text/csv",
+          "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri.$": "States.Format('s3://${bucket}/{}', $.key)"}}}],
+        "OutputDataConfig": {"S3OutputPath": "s3://${bucket}/models/"},
+        "ResourceConfig": {"InstanceType": "ml.m5.xlarge", "InstanceCount": 1, "VolumeSizeInGB": 10},
+        "StoppingCondition": {"MaxRuntimeInSeconds": 3600}
+      },
+      "ResultSelector": {"job.$": "$.TrainingJobName", "metrics.$": "$.FinalMetricDataList", "model.$": "$.ModelArtifacts.S3ModelArtifacts"},
+      "ResultPath": "$.training",
+      "TimeoutSeconds": 4200,
+      "Retry": [{"ErrorEquals": ["SageMaker.AmazonSageMakerException", "ThrottlingException"],
+                 "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "Next": "Done"
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {"TopicArn": "${topic_arn}", "Subject": "Churn retraining failed", "Message.$": "States.JsonToString($)"},
+      "ResultPath": null,
+      "TimeoutSeconds": 30,
+      "Next": "Failed"
+    },
+    "Failed": {"Type": "Fail", "Error": "RetrainFailed", "Cause": "Validation or training failed; see the SNS message and execution history"},
+    "Done": {"Type": "Succeed"}
+  }
+}

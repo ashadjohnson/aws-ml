@@ -1,0 +1,13 @@
+{
+  "Comment": "A deliberately broken definition: the validator must find every problem listed in the lab README.",
+  "StartAt": "Validate",
+  "States": {
+    "Validate": {"Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+                 "Parameters": {"FunctionName": "${validate_function_arn}", "Payload.$": "$"}, "Next": "Check"},
+    "Check": {"Type": "Choice", "Choices": [{"Variable": "$.valid", "BooleanEquals": true, "Next": "Train"}]},
+    "Train": {"Type": "Task", "Resource": "arn:aws:states:::sagemaker:createTrainingJob.sync",
+              "Parameters": {"TrainingJobName": "churn"}, "Next": "Deploy"},
+    "Notify": {"Type": "Task", "Resource": "arn:aws:states:::sns:publish", "Parameters": {"TopicArn": "${topic_arn}"}, "Next": "Done"},
+    "Done": {"Type": "Succeed"}
+  }
+}

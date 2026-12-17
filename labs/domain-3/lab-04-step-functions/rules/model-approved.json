@@ -1,0 +1,2 @@
+{"source": ["aws.sagemaker"], "detail-type": ["SageMaker Model Package State Change"],
+ "detail": {"ModelPackageGroupName": ["churn-model"], "ModelApprovalStatus": ["Approved"]}}

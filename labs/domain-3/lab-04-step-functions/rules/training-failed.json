@@ -1,0 +1,2 @@
+{"source": ["aws.sagemaker"], "detail-type": ["SageMaker Training Job State Change"],
+ "detail": {"TrainingJobStatus": ["Failed", "Stopped"], "TrainingJobName": [{"prefix": "churn-"}]}}
