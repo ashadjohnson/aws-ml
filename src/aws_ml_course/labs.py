@@ -90,7 +90,7 @@ def _load_manifest(path: Path, kind: str) -> Exercise:
         domain=data.get("domain", ""),
         lesson=data.get("lesson"),
         estimated_minutes=int(data.get("estimated_minutes", 45)),
-        billable=bool(data.get("billable", False)),
+        billable=bool(data.get("billable", False)) or any(s.billable for s in steps),
         objectives=list(data.get("objectives", [])),
         prerequisites=list(data.get("prerequisites", [])),
         packages=list(data.get("packages", [])),
