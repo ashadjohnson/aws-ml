@@ -180,9 +180,35 @@ def terraform(workdir: Path | str, *args: str, variables: dict[str, str] | None 
         raise SystemExit(f"terraform {args[0]} failed with exit code {result.returncode}")
 
 
+def train_sklearn_in_container(role: str, bucket: str, key_prefix: str, train_csv: Path | str,
+                               hyperparameters: dict[str, str], base_job_name: str, session=None):
+    """Train with the SageMaker scikit-learn container that will also serve the model ("train where you serve").
+
+    A model pickled by your local scikit-learn cannot be loaded by the 1.2 serving container, so AWS steps
+    fit the model in the container with ``container_scripts/sklearn_train.py``. Billable: one short training
+    job (about $0.01 on ml.m5.large). Returns the fitted SageMaker estimator; call ``create_model(...)``.
+    """
+    try:
+        from sagemaker.inputs import TrainingInput
+        from sagemaker.session import Session
+        from sagemaker.sklearn.estimator import SKLearn
+    except ImportError:
+        raise SystemExit("Install the SageMaker SDK: uv sync --extra sagemaker")
+    from .container_scripts import DIRECTORY, SKLEARN_FRAMEWORK_VERSION
+
+    session = session or Session(default_bucket=bucket)
+    uri = session.upload_data(str(train_csv), bucket=bucket, key_prefix=f"{key_prefix}/train")
+    est = SKLearn(entry_point="sklearn_train.py", source_dir=str(DIRECTORY), framework_version=SKLEARN_FRAMEWORK_VERSION,
+                  role=role, instance_type="ml.m5.large", instance_count=1, base_job_name=base_job_name,
+                  output_path=f"s3://{bucket}/{key_prefix}/models", hyperparameters=hyperparameters,
+                  sagemaker_session=session, tags=tags_list({}))
+    est.fit({"train": TrainingInput(uri, content_type="text/csv")})
+    return est
+
+
 __all__ = [
     "Checks", "OUTPUT", "aws_client", "logistic_regression", "aws_guard", "clean_outputs", "heading", "out", "read_json",
-    "resource_prefix", "table", "tags_list", "terraform", "write_json",
+    "resource_prefix", "table", "tags_list", "terraform", "train_sklearn_in_container", "write_json",
 ]
 
 
