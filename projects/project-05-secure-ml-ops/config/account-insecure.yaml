@@ -1,0 +1,40 @@
+# The fraud endpoint's account as a hurried team left it. posture_check.py finds what is wrong.
+iam:
+  sagemaker_execution_role:
+    managed_policies: [AmazonSageMakerFullAccess, AdministratorAccess]
+    inline_actions: ["s3:*", "sagemaker:*", "kms:Decrypt"]
+  app_invoke_policy:
+    actions: ["sagemaker:InvokeEndpoint"]
+    resources: ["*"]
+kms:
+  endpoint_volume_key: null
+  data_capture_key: null
+  artifact_bucket_key: aws/s3
+  key_rotation: false
+network:
+  endpoint_vpc: null
+  training_network_isolation: false
+  inter_container_encryption: false
+  vpc_endpoints: []
+s3:
+  artifact_bucket:
+    deny_insecure_transport: false
+    block_public_access: true
+    versioning: false
+logging:
+  cloudtrail:
+    enabled: true
+    multi_region: false
+    log_file_validation: false
+    data_events_on_model_bucket: false
+    cloudwatch_logs: false
+    metric_filters: []
+monitoring:
+  data_capture_percent: 0
+  data_quality_schedule: false
+  model_quality_schedule: false
+  ground_truth_labels: false
+  alarms: [CPUUtilization]
+operations:
+  autoscaling: false
+  deployment_auto_rollback_alarms: []
