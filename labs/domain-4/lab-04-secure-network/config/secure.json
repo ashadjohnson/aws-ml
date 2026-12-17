@@ -1,0 +1,49 @@
+{
+  "name": "churn-ml (hardened)",
+  "vpc": {
+    "cidr": "10.0.0.0/16",
+    "flow_logs": true,
+    "subnets": [
+      {"name": "private-a", "route_to_igw": false, "nat_gateway": false},
+      {"name": "private-b", "route_to_igw": false, "nat_gateway": false}
+    ],
+    "endpoints": [
+      {"service": "s3", "type": "Gateway"},
+      {"service": "sagemaker.api", "type": "Interface", "private_dns": true, "security_groups": ["sg-endpoints"]},
+      {"service": "sagemaker.runtime", "type": "Interface", "private_dns": true, "security_groups": ["sg-endpoints"]},
+      {"service": "sts", "type": "Interface", "private_dns": true, "security_groups": ["sg-endpoints"]},
+      {"service": "logs", "type": "Interface", "private_dns": true, "security_groups": ["sg-endpoints"]},
+      {"service": "ecr.api", "type": "Interface", "private_dns": true, "security_groups": ["sg-endpoints"]},
+      {"service": "ecr.dkr", "type": "Interface", "private_dns": true, "security_groups": ["sg-endpoints"]},
+      {"service": "kms", "type": "Interface", "private_dns": true, "security_groups": ["sg-endpoints"]}
+    ]
+  },
+  "security_groups": [
+    {"id": "sg-training", "ingress": [{"port": "all", "source_sg": "sg-training"}],
+     "egress": [{"port": 443, "source_sg": "sg-endpoints"}, {"port": 443, "prefix_list": "s3"}, {"port": "all", "source_sg": "sg-training"}]},
+    {"id": "sg-endpoints", "ingress": [{"port": 443, "source_sg": "sg-training"}], "egress": []}
+  ],
+  "training_jobs": [
+    {"name": "churn-train", "subnets": ["private-a", "private-b"], "security_groups": ["sg-training"], "enable_network_isolation": true,
+     "volume_kms_key": "alias/mla-ml", "output_kms_key": "alias/mla-ml", "inter_container_encryption": true, "distributed": true}
+  ],
+  "endpoints": [
+    {"name": "churn-prod", "subnets": ["private-a", "private-b"], "network_isolation": true, "kms_key": "alias/mla-ml",
+     "data_capture_kms_key": "alias/mla-ml"}
+  ],
+  "notebooks": [
+    {"name": "ds-notebook", "direct_internet_access": "Disabled", "root_access": "Disabled", "subnet": "private-a", "kms_key": "alias/mla-ml"}
+  ],
+  "studio_domain": {"app_network_access_type": "VpcOnly"},
+  "buckets": [
+    {"name": "mla-data-111122223333", "default_encryption": "aws:kms", "block_public_access": true,
+     "policy": {"Version": "2012-10-17", "Statement": [
+       {"Sid": "DenyInsecureTransport", "Effect": "Deny", "Principal": "*", "Action": "s3:*",
+        "Resource": ["arn:aws:s3:::mla-data-111122223333", "arn:aws:s3:::mla-data-111122223333/*"],
+        "Condition": {"Bool": {"aws:SecureTransport": "false"}}},
+       {"Sid": "DenyOutsideVpce", "Effect": "Deny", "Principal": "*", "Action": "s3:*",
+        "Resource": ["arn:aws:s3:::mla-data-111122223333", "arn:aws:s3:::mla-data-111122223333/*"],
+        "Condition": {"StringNotEquals": {"aws:SourceVpce": "vpce-0a1b2c3d4e5f67890"},
+                      "ArnNotLike": {"aws:PrincipalArn": "arn:aws:iam::111122223333:role/mla-break-glass"}}}]}}
+  ]
+}

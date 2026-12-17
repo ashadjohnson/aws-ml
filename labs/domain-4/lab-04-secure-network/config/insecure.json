@@ -1,0 +1,33 @@
+{
+  "name": "churn-ml (as found)",
+  "vpc": {
+    "cidr": "10.0.0.0/16",
+    "flow_logs": false,
+    "subnets": [
+      {"name": "public-a", "route_to_igw": true},
+      {"name": "private-a", "route_to_igw": false, "nat_gateway": true}
+    ],
+    "endpoints": [
+      {"service": "sagemaker.runtime", "type": "Interface", "private_dns": false, "security_groups": ["sg-open"]}
+    ]
+  },
+  "security_groups": [
+    {"id": "sg-open", "ingress": [{"port": "all", "cidr": "0.0.0.0/0"}], "egress": [{"port": "all", "cidr": "0.0.0.0/0"}]}
+  ],
+  "training_jobs": [
+    {"name": "churn-train", "subnets": ["public-a"], "security_groups": ["sg-open"], "enable_network_isolation": false,
+     "volume_kms_key": null, "output_kms_key": null, "inter_container_encryption": false, "distributed": true}
+  ],
+  "endpoints": [
+    {"name": "churn-prod", "subnets": [], "network_isolation": false, "kms_key": null, "data_capture_kms_key": null}
+  ],
+  "notebooks": [
+    {"name": "ds-notebook", "direct_internet_access": "Enabled", "root_access": "Enabled", "subnet": "public-a", "kms_key": null}
+  ],
+  "studio_domain": {"app_network_access_type": "PublicInternetOnly"},
+  "buckets": [
+    {"name": "mla-data-111122223333", "default_encryption": "AES256", "block_public_access": false,
+     "policy": {"Version": "2012-10-17", "Statement": [
+       {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::111122223333:root"}, "Action": "s3:*", "Resource": "arn:aws:s3:::mla-data-111122223333/*"}]}}
+  ]
+}
