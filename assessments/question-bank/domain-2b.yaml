@@ -567,3 +567,92 @@ questions:
   references:
   - https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-training.html
   - https://docs.aws.amazon.com/sagemaker/latest/dg/frameworks.html
+
+- id: D2-037
+  domain: D2
+  task: '2.1'
+  objective: Choose between prompt engineering, RAG and fine-tuning for a foundation model
+  topic: fm-customization
+  services: [Amazon Bedrock, Amazon Bedrock Knowledge Bases]
+  difficulty: hard
+  type: scenario
+  lessons: [D2-L03]
+  question: |
+    A bank's support assistant must answer questions about internal fraud policies. The policies change every
+    week, answers must cite the policy document they came from, and the team has no labelled training data. A
+    general-purpose foundation model on Amazon Bedrock already writes in the right tone. Which approach meets the
+    requirements with the LEAST ongoing effort?
+  options:
+    A: Fine-tune the foundation model on the policy documents every week
+    B: Continued pre-training of the model on all historical policy versions
+    C: Put the full text of every policy into the system prompt of each request
+    D: Retrieval Augmented Generation with an Amazon Bedrock knowledge base over the policy documents
+  answer: D
+  explanation: |
+    RAG retrieves the relevant, current policy passages at request time and passes them to the model, so weekly
+    changes only need the knowledge base to re-sync, and responses can cite their source documents. No labelled
+    data or retraining is needed.
+  why_wrong:
+    A: Weekly fine-tuning is costly, needs prepared training data, and still cannot cite where an answer came from.
+    B: Continued pre-training is the most expensive option and bakes in outdated versions; it does not give citations.
+    C: Every policy in every prompt wastes tokens, may exceed the context window, and degrades answer quality as the corpus grows.
+  concept: Use RAG when knowledge changes often and answers need sources; fine-tune to change behaviour or style.
+  references: [https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html]
+
+- id: D2-038
+  domain: D2
+  task: '2.2'
+  objective: Reduce training cost with managed Spot Training
+  topic: spot-training
+  services: [Amazon SageMaker AI]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L04]
+  question: |
+    A nightly SageMaker training job takes three hours on on-demand instances. It writes checkpoints to Amazon S3
+    and can finish any time before morning. How can the team cut the training cost the MOST without changing the
+    algorithm?
+  options:
+    A: Enable managed Spot Training with checkpointing and a MaxWaitTimeInSeconds longer than the run time
+    B: Switch the training input mode from File to Pipe
+    C: Use a larger instance type so the job finishes faster
+    D: Run the job in SageMaker local mode on a notebook instance
+  answer: A
+  explanation: |
+    Managed Spot Training uses spare EC2 capacity at a large discount. Because the job checkpoints to S3 and has a
+    flexible deadline, interruptions are resumed from the last checkpoint. MaxWaitTimeInSeconds bounds the total time
+    including waiting for capacity.
+  why_wrong:
+    B: Pipe mode can shorten start-up for large datasets but does not change the instance price.
+    C: A larger instance costs more per hour and rarely makes the job proportionally faster.
+    D: Local mode is for debugging small runs; a notebook instance is not cheaper for a three-hour production job.
+  concept: Flexible, checkpointed training jobs are the textbook case for managed Spot Training.
+  references: [https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html]
+
+- id: D2-039
+  domain: D2
+  task: '2.3'
+  objective: Pick an evaluation metric for an imbalanced classification problem
+  topic: metrics-imbalance
+  services: [Amazon SageMaker AI]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D2-L07]
+  question: |
+    A fraud model is trained on data where 1% of transactions are fraud. A colleague reports 99% accuracy. Which
+    metric gives the MOST useful single view of how well the model finds fraud across thresholds?
+  options:
+    A: Accuracy on a larger test set
+    B: Mean squared error of the predicted probabilities
+    C: Area under the precision-recall curve (PR-AUC)
+    D: R-squared
+  answer: C
+  explanation: |
+    With 1% positives, predicting "not fraud" for everything scores 99% accuracy. PR-AUC summarises precision and
+    recall for the positive class across thresholds and is not inflated by the many easy negatives.
+  why_wrong:
+    A: More test data does not fix accuracy's blindness to the minority class.
+    B: MSE of probabilities (the Brier score) measures calibration, not how well fraud is ranked or found.
+    D: R-squared is a regression metric.
+  concept: For rare positives, judge models with precision, recall and PR-AUC, not accuracy.
+  references: [https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-metrics-validation.html]

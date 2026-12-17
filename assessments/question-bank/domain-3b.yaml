@@ -510,3 +510,60 @@ questions:
   references:
   - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html
   - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html
+
+- id: D3-033
+  domain: D3
+  task: '3.2'
+  objective: Recognise infrastructure as code and its benefits for ML environments
+  topic: infrastructure-as-code
+  services: [AWS CloudFormation, AWS CDK]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D3-L05]
+  question: |
+    A team creates its SageMaker endpoints, IAM roles and S3 buckets by clicking in the console. Staging and
+    production have drifted apart and nobody can recreate production reliably. What should the team adopt?
+  options:
+    A: A shared spreadsheet that documents every console setting
+    B: Daily AMI snapshots of the notebook instance
+    C: Amazon CloudWatch dashboards for both environments
+    D: Infrastructure as code, such as AWS CloudFormation or the AWS CDK, deployed through a pipeline
+  answer: D
+  explanation: |
+    Infrastructure as code defines resources in version-controlled templates. The same template deploys staging and
+    production, changes are reviewed, and drift can be detected and corrected.
+  why_wrong:
+    A: Documentation drifts too and cannot create or check resources.
+    B: Snapshots of a notebook do not capture endpoints, roles or buckets.
+    C: Dashboards show metrics; they do not define or recreate infrastructure.
+  concept: Define ML infrastructure as code so every environment is reproducible and reviewed.
+  references: [https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html]
+
+- id: D3-034
+  domain: D3
+  task: '3.3'
+  objective: Trigger an ML workflow from an event
+  topic: event-driven-orchestration
+  services: [Amazon EventBridge, AWS Step Functions, Amazon S3]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D3-L07]
+  question: |
+    A retraining workflow in AWS Step Functions must start automatically whenever a new data file lands under the
+    incoming/ prefix of an S3 bucket. Which approach requires the LEAST custom code?
+  options:
+    A: A cron job on an EC2 instance that lists the bucket every minute
+    B: An Amazon EventBridge rule on S3 Object Created events for the prefix, with the state machine as its target
+    C: A SageMaker notebook that the team runs after each upload
+    D: An S3 Lifecycle rule that moves new files to another bucket
+  answer: B
+  explanation: |
+    With EventBridge notifications enabled on the bucket, an EventBridge rule can match Object Created events by
+    bucket and key prefix and start the Step Functions state machine directly, with no servers or polling.
+  why_wrong:
+    A: Polling needs a server to run and maintain, and adds delay and cost.
+    C: A manual step is not automatic.
+    D: Lifecycle rules transition or expire objects; they do not start workflows.
+  concept: Use EventBridge rules to start workflows from AWS events without polling.
+  references: [https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventBridge.html,
+               https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rules.html]

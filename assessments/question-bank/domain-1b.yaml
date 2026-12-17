@@ -543,3 +543,33 @@ questions:
   references:
   - https://docs.aws.amazon.com/streams/latest/dev/introduction.html
   - https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html
+
+- id: D1-035
+  domain: D1
+  task: '1.2'
+  objective: Choose a low-code tool for exploratory feature transformation
+  topic: data-wrangler
+  services: [Amazon SageMaker Data Wrangler, AWS Glue DataBrew]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D1-L05]
+  question: |
+    A data scientist wants to explore a 2 GB CSV in Amazon S3, try a few transformations (impute missing values,
+    one-hot encode two columns, scale a numeric column) visually, and export the steps to a SageMaker pipeline later.
+    Which service fits BEST with the least code?
+  options:
+    A: An Amazon EMR cluster running Apache Spark notebooks
+    B: Amazon SageMaker Data Wrangler (SageMaker Canvas data preparation)
+    C: An AWS Lambda function triggered for each S3 object
+    D: Amazon Athena CTAS queries
+  answer: B
+  explanation: |
+    Data Wrangler is the visual data preparation tool inside SageMaker. It offers built-in transforms such as
+    imputation, encoding and scaling, shows data quality insights, and exports the flow to a SageMaker Processing
+    job or pipeline step.
+  why_wrong:
+    A: EMR works at much larger scale but needs cluster management and code; it is not the least-code option.
+    C: Lambda processes events in code and has no visual transformation or export to a pipeline.
+    D: Athena SQL can reshape data, but it has no visual ML transforms and does not export to a SageMaker pipeline.
+  concept: Data Wrangler is the low-code, visual way to build and export ML data transformations in SageMaker.
+  references: [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler.html]

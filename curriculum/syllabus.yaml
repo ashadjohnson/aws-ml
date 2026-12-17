@@ -460,8 +460,8 @@ projects:
   - id: P4
     title: Automated MLOps Pipeline
     path: project-04-mlops
-    domains: [D3, D2]
+    domains: [D3, D4]
   - id: P5
     title: Secure ML Operations
-    path: project-05-ml-security
-    domains: [D4]
+    path: project-05-secure-ml-ops
+    domains: [D4, D3]

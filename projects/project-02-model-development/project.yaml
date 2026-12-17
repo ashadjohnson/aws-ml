@@ -39,6 +39,7 @@ steps:
 validate: python validate.py
 cleanup:
   local: python -m aws_ml_course.labkit clean
+  aws: python src/cleanup_aws.py
 expected_output: |
   Baselines: gradient boosting best (validation PR-AUC ~0.26, ROC-AUC ~0.92); majority class PR-AUC ~0.015.
   Tuning: best trial ~0.29 PR-AUC (within noise of the baseline: 34 validation frauds).

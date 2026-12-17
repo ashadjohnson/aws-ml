@@ -132,6 +132,7 @@ Model card in output/model_card.md; version 1 registered as PendingManualApprova
 
 ```bash
 aws-ml-course project cleanup P2         # local: python -m aws_ml_course.labkit clean
+aws-ml-course project cleanup P2 --aws   # also deletes s3://MLA_BUCKET/p2/ (asks you to type 'delete')
 ```
 
-**Cost:** Local steps are free. The optional AMT step runs 8 short training jobs on ml.m5.large (about $0.30 in total); training jobs stop billing when they finish. Delete s3://MLA_BUCKET/p2/ when you no longer need it.
+**Cost:** Local steps are free. The optional AMT step runs 8 short training jobs on ml.m5.large (about $0.30 in total); training jobs stop billing when they finish. `cleanup --aws` deletes s3://MLA_BUCKET/p2/; your bucket is kept.

@@ -510,3 +510,31 @@ questions:
   references:
   - https://aws.amazon.com/sagemaker/pricing/
   - https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html
+
+- id: D4-035
+  domain: D4
+  task: '4.1'
+  objective: Identify the prerequisite for monitoring endpoint inputs
+  topic: model-monitor
+  services: [Amazon SageMaker Model Monitor]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D4-L01]
+  question: |
+    A team wants SageMaker Model Monitor to alert them when the inputs to a real-time endpoint drift away from the
+    training data. What must be enabled on the endpoint first?
+  options:
+    A: Auto scaling on the production variant
+    B: Network isolation on the model container
+    C: Data capture on the endpoint configuration
+    D: Multi-model hosting
+  answer: C
+  explanation: |
+    Model Monitor analyses the requests (and optionally responses) that data capture writes to Amazon S3, comparing
+    them with a baseline computed from the training data. Without data capture there is nothing to analyse.
+  why_wrong:
+    A: Auto scaling changes capacity; it does not record requests.
+    B: Network isolation restricts the container's network access; it does not record requests.
+    D: Multi-model hosting is about serving many models from one endpoint.
+  concept: Data capture feeds Model Monitor; baseline + captured data = drift detection.
+  references: [https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-capture.html]

@@ -1,7 +1,7 @@
 id: P3
 title: Model Deployment - package, contract-test, load-test, choose the inference option, scale and roll out safely
 domain: D3
-domains: [D3, D4]
+domains: [D3]
 estimated_minutes: 120
 billable: false
 objectives:
