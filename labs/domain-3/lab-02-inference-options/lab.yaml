@@ -1,0 +1,42 @@
+id: D3-L02-LAB
+title: Choose and simulate inference options - real-time, serverless, async, batch, cost and autoscaling
+domain: D3
+lesson: D3-L02
+estimated_minutes: 60
+billable: false
+objectives:
+  - Encode the SageMaker inference decision table as a tested function
+  - Run a local batch transform with SplitType=Line, mini-batches, InputFilter, JoinSource and OutputFilter semantics
+  - Simulate asynchronous inference with an S3-like inbox/outbox, success/error notifications and a backlog metric
+  - Estimate monthly cost for each hosting option from a traffic profile and simulate target-tracking autoscaling
+  - Optionally deploy a serverless endpoint (no idle cost), invoke it, and delete it
+prerequisites:
+  - Lessons D3-L02 and D3-L04
+  - "Optional AWS step: `uv pip install -e '.[sagemaker]'` and MLA_SAGEMAKER_ROLE_ARN"
+packages: [scikit-learn, pandas, numpy, sagemaker (optional)]
+aws_permissions:
+  - sagemaker:CreateModel, CreateEndpointConfig, CreateEndpoint, DescribeEndpoint, InvokeEndpoint, Delete* (endpoint, config, model)
+  - iam:PassRole, s3:CreateBucket/PutObject/GetObject/DeleteObject/DeleteBucket
+steps:
+  - name: Inference decision function and 12 scenarios
+    run: python src/choose_inference.py
+  - name: Local batch transform (split, filter, join)
+    run: python src/batch_transform.py
+  - name: Async inference simulation (inbox/outbox/notifications)
+    run: python src/async_sim.py
+  - name: Monthly cost estimates and autoscaling simulation
+    run: python src/cost_estimates.py && python src/autoscaling_sim.py
+  - name: Deploy a serverless endpoint, invoke it, delete it
+    run: python src/deploy_serverless.py
+    aws: true
+    billable: true
+    creates: ["Serverless endpoint {prefix}-d3l02 (2048 MB, max concurrency 2; billed per request, deleted at the end of the step)", "S3 bucket with model.tar.gz"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/cleanup_aws.py
+expected_output: |
+  12/12 scenarios choose the expected option.
+  Batch output keeps the record id (JoinSource=Input + OutputFilter) though the model never saw it (InputFilter).
+  Async: oversized/corrupt requests produce error notifications; the backlog drains to zero.
+  Autoscaling: target 300 has the fewest overload minutes but the most instance-hours.
