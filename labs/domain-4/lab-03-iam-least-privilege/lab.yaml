@@ -1,0 +1,35 @@
+id: D4-L05-LAB
+title: Least privilege for ML roles - lint policies, evaluate access decisions, generate a policy from CloudTrail
+domain: D4
+lesson: D4-L05
+estimated_minutes: 50
+billable: false
+objectives:
+  - Recognize over-broad SageMaker execution roles, unconditioned iam:PassRole, public bucket policies and Allow + NotAction
+  - Apply the evaluation order explicit deny > allow > implicit deny, including permission boundaries and resource policies
+  - Use conditions (iam:PassedToService, s3:x-amz-server-side-encryption) to narrow access
+  - Generate a least-privilege policy from CloudTrail activity and review what generation cannot infer
+  - Optionally validate policies with IAM Access Analyzer
+prerequisites:
+  - Lesson D4-L05 (and D4-L06 for KMS)
+packages: [pyyaml, boto3 (optional AWS step)]
+aws_permissions:
+  - access-analyzer:ValidatePolicy (read-only)
+steps:
+  - name: Lint four sample policies
+    run: python src/policy_lint.py policies/broad-execution-role.json policies/passrole-no-condition.json policies/bucket-policy-public.json policies/scoped-execution-role.json
+  - name: Answer ten "can this principal do X?" questions with the evaluator
+    run: python src/evaluator.py
+  - name: Generate a least-privilege policy from 30 days of simulated CloudTrail
+    run: python src/generate_policy.py
+  - name: Validate policies with IAM Access Analyzer (read-only)
+    run: python src/access_analyzer_aws.py
+    aws: true
+    creates: ["nothing (ValidatePolicy is read-only and free)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+expected_output: |
+  Lint: broad-execution-role 6 errors, bucket-policy-public 2 errors + TLS info, passrole-no-condition 1 warning, scoped-execution-role clean.
+  Evaluator: 10/10 decisions as expected (including an explicit deny from the boundary and an implicit deny outside it).
+  Generated policy: the 8 actions actually used (6 generated statements) plus a conditioned PassRole statement, no wildcard actions, prefix-scoped S3 resources, PassRole with iam:PassedToService.

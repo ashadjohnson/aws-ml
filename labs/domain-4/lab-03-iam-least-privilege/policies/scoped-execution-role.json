@@ -1,0 +1,21 @@
+{"Version": "2012-10-17",
+ "Statement": [
+  {"Sid": "ReadTrainingData", "Effect": "Allow", "Action": ["s3:GetObject"],
+   "Resource": "arn:aws:s3:::mla-data-111122223333/curated/churn/*"},
+  {"Sid": "ListTrainingPrefix", "Effect": "Allow", "Action": "s3:ListBucket",
+   "Resource": "arn:aws:s3:::mla-data-111122223333", "Condition": {"StringLike": {"s3:prefix": ["curated/churn/*"]}}},
+  {"Sid": "WriteModelArtifacts", "Effect": "Allow", "Action": ["s3:PutObject"],
+   "Resource": "arn:aws:s3:::mla-models-111122223333/churn/*"},
+  {"Sid": "UseTheDataKey", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"],
+   "Resource": "arn:aws:kms:us-east-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"},
+  {"Sid": "PassOnlyToSageMaker", "Effect": "Allow", "Action": "iam:PassRole",
+   "Resource": "arn:aws:iam::111122223333:role/mla-sagemaker-training",
+   "Condition": {"StringEquals": {"iam:PassedToService": "sagemaker.amazonaws.com"}}},
+  {"Sid": "Logs", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+   "Resource": "arn:aws:logs:us-east-1:111122223333:log-group:/aws/sagemaker/TrainingJobs:*"},
+  {"Sid": "MetricsHaveNoResourceArn", "Effect": "Allow", "Action": "cloudwatch:PutMetricData", "Resource": "*",
+   "Condition": {"StringEquals": {"cloudwatch:namespace": "/aws/sagemaker/TrainingJobs"}}},
+  {"Sid": "DenyUnencryptedUploads", "Effect": "Deny", "Action": "s3:PutObject",
+   "Resource": "arn:aws:s3:::mla-models-111122223333/*",
+   "Condition": {"StringNotEquals": {"s3:x-amz-server-side-encryption": "aws:kms"}}}
+ ]}
