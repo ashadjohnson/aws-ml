@@ -91,7 +91,7 @@ Run 4 stops at the FailStep "BelowThreshold" and registers nothing.
 ## Exercises
 
 1. Rerun step 2 with `--learning-rate 0.02 --max-iter 200`. Which steps are cache hits? Register and approve the new version if it is better.
-2. Reject version 1 with `python src/registry.py reject 1`. What does `latest-approved` return now?
+2. Reject version 1 with `python src/registry.py reject --version 1`. What does `latest-approved` return now?
 3. Edit `src/preprocess.py` (for example change the split seed) and rerun. Why does every step execute again?
 4. Open `output/sagemaker_pipeline_definition.json` (after the AWS step) and find the JsonGet that reads the PropertyFile.
 
