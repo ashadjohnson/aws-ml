@@ -1,0 +1,517 @@
+# Domain 4 (part B): lessons D4-L05 to D4-L08.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D4-018
+  domain: D4
+  task: '4.3'
+  objective: Scope iam:PassRole
+  topic: iam-passrole
+  services: [AWS IAM, Amazon SageMaker]
+  difficulty: hard
+  type: scenario
+  lessons: [D4-L05]
+  question: |
+    Data scientists may create training jobs and must pass only the approved SageMaker execution role. Today their
+    policy allows iam:PassRole on "*". Which change enforces least privilege?
+  options:
+    A: Allow iam:PassRole only on the execution role's ARN with a condition iam:PassedToService = sagemaker.amazonaws.com
+    B: Allow iam:* on the execution role
+    C: Attach AdministratorAccess to the execution role
+    D: Remove iam:PassRole entirely
+  answer: A
+  explanation: |
+    Scoping PassRole to one role ARN and to the SageMaker service prevents users from passing privileged roles or
+    passing the role to other services.
+  why_wrong:
+    B: iam:* lets users modify roles and escalate privileges.
+    C: This grants the job (and anyone who can pass the role) full account access.
+    D: Without PassRole they cannot create training jobs with an execution role at all.
+  concept: PassRole on specific roles with iam:PassedToService.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html
+  - https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonsagemaker.html
+
+- id: D4-019
+  domain: D4
+  task: '4.3'
+  objective: Apply policy evaluation logic
+  topic: iam-evaluation
+  services: [AWS IAM]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L05]
+  question: |
+    An identity policy allows s3:PutObject on a bucket. The same role also has a statement that denies s3:PutObject
+    when the request lacks SSE-KMS. A request without SSE-KMS is made. What happens?
+  options:
+    A: It is denied, because an explicit Deny overrides any Allow
+    B: The result depends on the order of the policies attached
+    C: It is allowed, because the Allow statement comes first
+    D: It is allowed, because Allow and Deny cancel out
+  answer: A
+  explanation: |
+    IAM evaluation: an explicit Deny anywhere wins; otherwise an Allow is needed; otherwise the request is
+    implicitly denied. Statement order does not matter.
+  why_wrong:
+    B: Attachment order is irrelevant.
+    C: Order has no effect in IAM evaluation.
+    D: Deny always wins; they do not cancel.
+  concept: Explicit deny > allow > implicit deny.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html
+  - https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonsagemaker.html
+
+- id: D4-020
+  domain: D4
+  task: '4.3'
+  objective: Cap permissions with boundaries
+  topic: permission-boundaries
+  services: [AWS IAM, AWS Organizations]
+  difficulty: hard
+  type: multiple-response
+  lessons: [D4-L05]
+  question: |
+    Which TWO statements about permission boundaries and service control policies (SCPs) are correct?
+    (Choose TWO.)
+  options:
+    A: SCPs apply to the management account in the same way as member accounts
+    B: A permission boundary grants permissions that the identity policy does not
+    C: An action allowed by the identity policy but not by the boundary is allowed
+    D: A permission boundary limits the maximum permissions an identity policy can grant to a user or role; it grants
+      nothing by itself
+    E: An SCP limits the maximum permissions for accounts in an organization (OU), including the account's IAM roles
+  answer: [D, E]
+  explanation: |
+    Effective permissions are the intersection of identity policies, boundaries and SCPs (with explicit denies
+    winning). Boundaries and SCPs only restrict.
+  why_wrong:
+    A: SCPs do not restrict the organization's management account.
+    B: Boundaries never grant permissions.
+    C: The action must be allowed by both the identity policy and the boundary.
+  concept: Boundaries and SCPs are guardrails, not grants.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html
+  - https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonsagemaker.html
+
+- id: D4-021
+  domain: D4
+  task: '4.3'
+  objective: Generate least-privilege policies
+  topic: access-analyzer
+  services: [AWS IAM Access Analyzer, AWS CloudTrail]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L05]
+  question: |
+    A training role has broad S3 and SageMaker permissions. The team wants a policy containing only the actions the
+    role actually used over the last 90 days. Which feature helps generate it?
+  options:
+    A: AWS Trusted Advisor
+    B: IAM Access Analyzer policy generation based on CloudTrail activity
+    C: AWS Shield Advanced
+    D: Amazon Macie
+  answer: B
+  explanation: |
+    Access Analyzer reviews CloudTrail logs for the role and generates a policy with the services and actions used;
+    you then review and refine resources and conditions.
+  why_wrong:
+    A: Trusted Advisor gives general recommendations, not policies from usage.
+    C: Shield protects against DDoS.
+    D: Macie finds sensitive data in S3.
+  concept: Access Analyzer generates policies from CloudTrail and validates policies.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html
+  - https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonsagemaker.html
+
+- id: D4-022
+  domain: D4
+  task: '4.3'
+  objective: Encrypt ML data and artifacts
+  topic: encryption-kms
+  services: [AWS KMS, Amazon SageMaker]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D4-L06]
+  question: |
+    A security policy requires customer managed KMS keys for all data at rest in a SageMaker training job. Which TWO
+    settings must be provided? (Choose TWO.)
+  options:
+    A: KmsKeyId in OutputDataConfig (model artifacts written to S3)
+    B: MaxRuntimeInSeconds
+    C: A larger instance type
+    D: EnableNetworkIsolation
+    E: VolumeKmsKeyId in ResourceConfig (the ML storage volume)
+  answer: [A, E]
+  explanation: |
+    The storage volume attached to training instances and the output artifacts in S3 each take a KMS key. Input data
+    encryption is controlled by the S3 bucket's encryption.
+  why_wrong:
+    B: Runtime limits do not affect encryption.
+    C: Instance size does not encrypt data.
+    D: Network isolation controls outbound network access, not encryption.
+  concept: Training at rest = volume key + output key (+ encrypted input bucket).
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/encryption-at-rest.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-encrypt.html
+
+- id: D4-023
+  domain: D4
+  task: '4.3'
+  objective: Enforce encryption in transit
+  topic: s3-security
+  services: [Amazon S3]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L06]
+  question: |
+    How can a team guarantee that all access to a training-data bucket uses TLS?
+  options:
+    A: Use S3 Intelligent-Tiering
+    B: Enable S3 Versioning
+    C: Enable default SSE-S3 encryption
+    D: A bucket policy that denies requests where aws:SecureTransport is false
+  answer: D
+  explanation: |
+    The aws:SecureTransport condition key is false for plain HTTP requests, so an explicit Deny blocks any non-TLS
+    access.
+  why_wrong:
+    A: A storage class does not enforce TLS.
+    B: Versioning keeps object versions; it does not affect transport.
+    C: SSE-S3 is encryption at rest, not in transit.
+  concept: aws:SecureTransport for TLS; SSE for at rest.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/encryption-at-rest.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-encrypt.html
+
+- id: D4-024
+  domain: D4
+  task: '4.3'
+  objective: Manage secrets for ML workloads
+  topic: secrets-management
+  services: [AWS Secrets Manager]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D4-L06]
+  question: |
+    A processing script needs a database password. Where should it come from?
+  options:
+    A: A comment in the S3 object metadata
+    B: An environment variable set in the notebook and copied into the job definition
+    C: AWS Secrets Manager, retrieved at runtime by the job's IAM role, with rotation enabled
+    D: Hardcoded in the script stored in Git
+  answer: C
+  explanation: |
+    Secrets Manager stores secrets encrypted with KMS, controls access with IAM and supports automatic rotation; the
+    job retrieves the secret at runtime.
+  why_wrong:
+    A: Object metadata is not a secret store and is readable by anyone with access to the object.
+    B: Plaintext environment variables in job definitions are visible in the console and API.
+    D: Secrets in code leak through repositories and logs.
+  concept: Secrets Manager + IAM + rotation; never hardcode secrets.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/encryption-at-rest.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-encrypt.html
+
+- id: D4-025
+  domain: D4
+  task: '4.3'
+  objective: Control KMS key access
+  topic: encryption-kms
+  services: [AWS KMS]
+  difficulty: hard
+  type: troubleshooting
+  lessons: [D4-L06]
+  question: |
+    A training job fails with AccessDenied when reading SSE-KMS encrypted data, even though the execution role allows
+    s3:GetObject on the bucket. What is the MOST likely cause?
+  options:
+    A: The training instance type is too small
+    B: The data must be in CSV format
+    C: The bucket needs S3 Versioning
+    D: The role lacks kms:Decrypt on the key, or the key policy does not allow the role
+  answer: D
+  explanation: |
+    Reading SSE-KMS objects requires both S3 permissions and permission to use the KMS key (kms:Decrypt), granted
+    through the key policy and IAM.
+  why_wrong:
+    A: Instance size does not cause AccessDenied.
+    B: File format does not affect authorization.
+    C: Versioning has no effect on decryption permissions.
+  concept: SSE-KMS access needs S3 permissions plus KMS key permissions.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/encryption-at-rest.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-encrypt.html
+
+- id: D4-026
+  domain: D4
+  task: '4.3'
+  objective: Isolate ML workloads in a VPC
+  topic: network-isolation
+  services: [Amazon SageMaker, Amazon VPC]
+  difficulty: medium
+  type: scenario
+  lessons: [D4-L07]
+  question: |
+    Training jobs run in private subnets with no NAT gateway. They fail while downloading data from S3 and writing
+    logs. Which fix keeps traffic off the internet?
+  options:
+    A: Disable the training job's VPC configuration
+    B: Add an S3 gateway endpoint and interface endpoints for CloudWatch Logs (and the SageMaker API, STS and ECR as
+      needed)
+    C: Make the subnets public
+    D: Add an internet gateway to the private subnets
+  answer: B
+  explanation: |
+    VPC endpoints give private subnets access to AWS services over the AWS network. S3 uses a free gateway endpoint;
+    Logs, SageMaker API, STS and ECR use interface endpoints.
+  why_wrong:
+    A: Removing the VPC configuration abandons the network controls.
+    C: Public subnets expose the workload.
+    D: An internet gateway introduces an internet path, which the requirement rules out.
+  concept: Private subnets + VPC endpoints instead of NAT.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/mkt-algo-model-internet-free.html
+
+- id: D4-027
+  domain: D4
+  task: '4.3'
+  objective: Block outbound access from containers
+  topic: network-isolation
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L07]
+  question: |
+    A team trains a third-party model whose code it cannot fully audit and must guarantee the container makes no
+    outbound network calls, even to other resources in the VPC. Which setting does this?
+  options:
+    A: Inter-container traffic encryption
+    B: EnableNetworkIsolation = true on the training job
+    C: A larger security group
+    D: VolumeKmsKeyId
+  answer: B
+  explanation: |
+    Network isolation prevents the container from making any outbound network calls; SageMaker still downloads input
+    data and uploads artifacts outside the container.
+  why_wrong:
+    A: Inter-container encryption protects traffic between training nodes; it does not block outbound calls.
+    C: Security groups restrict traffic, but the container could still reach allowed destinations.
+    D: A volume key encrypts storage.
+  concept: Network isolation = no outbound calls from the container.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/mkt-algo-model-internet-free.html
+
+- id: D4-028
+  domain: D4
+  task: '4.3'
+  objective: Restrict bucket access to a VPC endpoint
+  topic: vpc-endpoint-policies
+  services: [Amazon S3, Amazon VPC]
+  difficulty: hard
+  type: scenario
+  lessons: [D4-L07]
+  question: |
+    Sensitive training data must be readable only from the ML VPC, even by users with valid credentials elsewhere.
+    Which control fits BEST?
+  options:
+    A: Enable S3 Transfer Acceleration
+    B: Use SSE-S3 encryption
+    C: An IAM policy that allows s3:GetObject from anywhere
+    D: A bucket policy that denies object access unless aws:SourceVpce equals the VPC's S3 endpoint ID (with a break-glass
+      exception)
+  answer: D
+  explanation: |
+    aws:SourceVpce identifies the VPC endpoint a request came through. Denying other paths limits access to the VPC,
+    regardless of the caller's credentials.
+  why_wrong:
+    A: Transfer Acceleration speeds uploads over the internet.
+    B: Encryption at rest does not restrict where requests come from.
+    C: This broadens access instead of restricting it.
+  concept: aws:SourceVpce in bucket policies for network-based restriction.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/mkt-algo-model-internet-free.html
+
+- id: D4-029
+  domain: D4
+  task: '4.3'
+  objective: Secure SageMaker Studio
+  topic: studio-security
+  services: [Amazon SageMaker Studio]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L07]
+  question: |
+    A regulated company requires that SageMaker Studio traffic never use the public internet. Which domain setting
+    is required?
+  options:
+    A: AppNetworkAccessType = PublicInternetOnly
+    B: AppNetworkAccessType = VpcOnly, with the needed VPC endpoints
+    C: Enable root access for all users
+    D: Use a larger default instance type
+  answer: B
+  explanation: |
+    VpcOnly routes Studio traffic through your VPC, where you control internet access and use VPC endpoints for AWS
+    services.
+  why_wrong:
+    A: PublicInternetOnly sends traffic through the SageMaker-managed internet path.
+    C: Root access is about notebook permissions and weakens security.
+    D: Instance type does not affect networking.
+  concept: Studio VpcOnly mode for private networking.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/mkt-algo-model-internet-free.html
+
+- id: D4-030
+  domain: D4
+  task: '4.3'
+  objective: Order a security hardening plan
+  topic: network-isolation
+  services: [Amazon VPC, Amazon SageMaker, AWS KMS]
+  difficulty: medium
+  type: ordering
+  lessons: [D4-L07, D4-L06]
+  question: |
+    Order these steps to move a training workload from a public subnet to a private, isolated setup without breaking
+    it.
+  options:
+    A: Run the training job in the private subnets with the new security group, network isolation and KMS keys
+    B: Create private subnets and the VPC endpoints the job needs (S3, Logs, SageMaker API, STS, ECR)
+    C: Remove the NAT gateway and public subnet routes
+    D: Create a KMS key and a security group that allows HTTPS only to the endpoints
+  answer: [B, D, A, C]
+  explanation: |
+    Build the private path first, then the keys and security groups, verify the job runs privately, and only then
+    remove the old internet path.
+  why_wrong: {}
+  concept: Build and verify the private path before removing the public one.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/mkt-algo-model-internet-free.html
+
+- id: D4-031
+  domain: D4
+  task: '4.3'
+  objective: Apply guardrails to FM applications
+  topic: guardrails
+  services: [Amazon Bedrock Guardrails]
+  difficulty: medium
+  type: scenario
+  lessons: [D4-L08]
+  question: |
+    A banking chatbot must refuse investment advice, mask account numbers in responses and block prompt-injection
+    attempts. Which capability configures all three with the LEAST custom code?
+  options:
+    A: CloudWatch Logs metric filters
+    B: A larger model
+    C: A higher model temperature
+    D: Amazon Bedrock Guardrails with denied topics, sensitive information filters (masking) and prompt attack filters
+  answer: D
+  explanation: |
+    Guardrails provide configurable denied topics, PII detection with block or mask actions, content filters
+    including prompt attacks, and contextual grounding checks, applied to inputs and outputs.
+  why_wrong:
+    A: Metric filters observe logs after the fact; they do not block responses.
+    B: Larger models still need policy enforcement.
+    C: Temperature changes randomness, not policy enforcement.
+  concept: Guardrails enforce topic, PII, content and grounding policies.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+
+- id: D4-032
+  domain: D4
+  task: '4.2'
+  objective: Monitor and control FM costs
+  topic: fm-cost
+  services: [Amazon Bedrock, Amazon CloudWatch]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D4-L08]
+  question: |
+    Bedrock spend for a RAG assistant doubled month over month. Which TWO actions help find and control the cause?
+    (Choose TWO.)
+  options:
+    A: Reduce retrieved context (fewer, better chunks) and cap maxTokens, and use prompt caching where supported
+    B: Raise the temperature
+    C: Move to the largest available model
+    D: Use CloudWatch metrics such as InputTokenCount and OutputTokenCount per model, with model invocation logging for
+      detail
+    E: Disable CloudTrail
+  answer: [A, D]
+  explanation: |
+    Token metrics and invocation logs show which model and requests drive cost; trimming context, limiting output
+    length and prompt caching reduce tokens billed.
+  why_wrong:
+    B: Temperature does not reduce token usage.
+    C: Larger models usually cost more per token.
+    E: CloudTrail is an audit control and unrelated to token spend.
+  concept: Tokens drive FM cost; measure them, then trim context and output.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+
+- id: D4-033
+  domain: D4
+  task: '4.1'
+  objective: Monitor agent and FM behavior in production
+  topic: fm-monitoring
+  services: [Amazon Bedrock, Amazon CloudWatch]
+  difficulty: hard
+  type: scenario
+  lessons: [D4-L08]
+  question: |
+    An agent in production occasionally loops, calling the same tool many times, and some responses are slow. The
+    team needs per-request visibility into each step and tool call. What should be enabled?
+  options:
+    A: Agent tracing (for example Bedrock Agents trace or AgentCore observability with CloudWatch) plus model invocation
+      logging
+    B: Disable action groups
+    C: A higher maxTokens value
+    D: S3 Versioning on the knowledge base bucket
+  answer: A
+  explanation: |
+    Traces record the agent's reasoning steps, tool invocations and latencies per request, which reveals loops and
+    slow tools; invocation logs capture prompts and responses.
+  why_wrong:
+    B: Removing actions breaks the agent instead of diagnosing it.
+    C: More tokens can make loops longer.
+    D: Versioning does not show agent steps.
+  concept: Trace agents step by step to debug loops and latency.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+
+- id: D4-034
+  domain: D4
+  task: '4.3'
+  objective: Authenticate to Bedrock safely
+  topic: bedrock-security
+  services: [Amazon Bedrock, AWS IAM]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L08]
+  question: |
+    A developer wants to call Bedrock from a quick prototype script. Production applications run on AWS compute.
+    Which authentication guidance is MOST appropriate?
+  options:
+    A: Use long-term API keys embedded in production code
+    B: Disable authentication for internal networks
+    C: Use IAM roles for production workloads; if a Bedrock API key is used for exploration, prefer short-term keys and
+      scope and rotate them
+    D: Share one root user access key across the team
+  answer: C
+  explanation: |
+    IAM roles provide temporary credentials for workloads. Bedrock API keys exist for quick exploration; short-term
+    keys limit exposure, and long-term keys should be restricted and rotated.
+  why_wrong:
+    A: Long-term secrets in code are easily leaked.
+    B: Bedrock always requires authentication; disabling it is not possible or safe.
+    D: Root credentials must never be used for workloads.
+  concept: Roles for workloads; short-lived, scoped keys for exploration.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html

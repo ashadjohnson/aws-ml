@@ -1,0 +1,512 @@
+# Domain 3 (part B): lessons D3-L06 to D3-L10.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D3-016
+  domain: D3
+  task: '3.3'
+  objective: Build ML pipelines with quality gates
+  topic: sagemaker-pipelines
+  services: [Amazon SageMaker Pipelines]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L06]
+  question: |
+    A SageMaker pipeline must register a new model only when its validation AUC is at least 0.85, and otherwise stop
+    with a clear failure. Which steps implement this?
+  options:
+    A: A ClarifyCheck step on the training data only
+    B: A second training step with a higher number of epochs
+    C: A Lambda step that deletes the model if AUC is low
+    D: A ConditionStep reading the evaluation report (PropertyFile + JsonGet), with a register step in the if-branch
+      and a FailStep in the else-branch
+  answer: D
+  explanation: |
+    The evaluation step writes metrics to a property file; the condition step compares the metric with a parameter
+    and routes to model registration or to a FailStep.
+  why_wrong:
+    A: A data bias check does not evaluate model AUC.
+    B: Training longer does not decide whether to register.
+    C: Deleting afterwards is not a gate, and the pipeline would still report success.
+  concept: Evaluate -> Condition -> Register or Fail.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/build-and-manage-steps-types.html
+
+- id: D3-017
+  domain: D3
+  task: '3.3'
+  objective: Use step caching
+  topic: sagemaker-pipelines
+  services: [Amazon SageMaker Pipelines]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L06]
+  question: |
+    A pipeline reruns daily. The preprocessing step's inputs rarely change, but it reruns every time and costs 40
+    minutes. Which feature avoids recomputing it when nothing changed?
+  options:
+    A: Parallelism configuration of the pipeline
+    B: A larger processing instance
+    C: A FailStep after preprocessing
+    D: Step caching (CacheConfig) on the processing step
+  answer: D
+  explanation: |
+    With caching enabled, a step whose arguments and inputs match a previous successful run reuses that run's
+    outputs instead of executing again.
+  why_wrong:
+    A: Parallelism controls how many steps run at once.
+    B: A bigger instance makes the step faster but still recomputes.
+    C: A FailStep ends the pipeline with an error.
+  concept: Step caching skips unchanged steps.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/build-and-manage-steps-types.html
+
+- id: D3-018
+  domain: D3
+  task: '3.3'
+  objective: Automate deployment on model approval
+  topic: model-approval
+  services: [Amazon SageMaker Model Registry, Amazon EventBridge]
+  difficulty: hard
+  type: architecture
+  lessons: [D3-L06, D3-L08]
+  question: |
+    When a reviewer changes a model package's status to Approved in the Model Registry, the model must deploy to
+    staging automatically. Which design does this with the LEAST custom polling?
+  options:
+    A: A CloudWatch alarm on endpoint latency
+    B: Ask reviewers to email the deployment team
+    C: A cron job that lists model packages every minute
+    D: An EventBridge rule on "SageMaker Model Package State Change" with ModelApprovalStatus Approved that starts the
+      deployment pipeline
+  answer: D
+  explanation: |
+    The Model Registry emits a state-change event when approval status changes; an EventBridge rule can start
+    CodePipeline, Step Functions or a Lambda function to deploy.
+  why_wrong:
+    A: Latency alarms monitor running endpoints; they do not detect approvals.
+    B: Manual hand-offs are slow and error-prone.
+    C: Polling adds delay, cost and code.
+  concept: Approval events drive CI/CD through EventBridge.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/build-and-manage-steps-types.html
+
+- id: D3-019
+  domain: D3
+  task: '3.3'
+  objective: Orchestrate with Step Functions
+  topic: step-functions
+  services: [AWS Step Functions, Amazon SageMaker]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L07]
+  question: |
+    A Step Functions workflow must start a SageMaker training job and wait until it completes before evaluating
+    the model, without writing polling code. Which integration pattern should the Task state use?
+  options:
+    A: Run a Job (.sync), for example arn:aws:states:::sagemaker:createTrainingJob.sync
+    B: Request Response (no suffix)
+    C: A Wait state of 2 hours
+    D: Wait for a Callback with a task token, with no code calling back
+  answer: A
+  explanation: |
+    The .sync pattern starts the job and makes Step Functions wait until it finishes, then passes the job's output
+    to the next state.
+  why_wrong:
+    B: Request Response returns immediately after the job starts.
+    C: A fixed wait may be too short or wasteful and does not detect failure.
+    D: The callback pattern needs something to call SendTaskSuccess with the token.
+  concept: .sync waits for jobs; .waitForTaskToken waits for a callback.
+  references:
+  - https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html
+  - https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+- id: D3-020
+  domain: D3
+  task: '3.3'
+  objective: Handle errors in state machines
+  topic: step-functions
+  services: [AWS Step Functions]
+  difficulty: hard
+  type: scenario
+  lessons: [D3-L07]
+  question: |
+    A training Task state sometimes fails with ThrottlingException and occasionally with a real configuration
+    error. The team wants automatic retries for throttling and a notification with the original input for any
+    failure that remains. What should be configured?
+  options:
+    A: Increase the state machine's TimeoutSeconds
+    B: Retry on ThrottlingException with backoff, plus Catch on States.ALL with ResultPath "$.error" routing to an SNS
+      notification state
+    C: Retry on States.ALL with MaxAttempts 100
+    D: A Catch that routes to a Succeed state
+  answer: B
+  explanation: |
+    Retry handles transient errors with exponential backoff. Catch routes remaining errors to a handler, and
+    ResultPath "$.error" keeps the original input alongside the error for the notification.
+  why_wrong:
+    A: A timeout does not handle either type of error.
+    C: Retrying configuration errors 100 times wastes time and money and never succeeds.
+    D: Routing failures to Succeed hides them.
+  concept: Retry for transient errors; Catch + ResultPath to keep context.
+  references:
+  - https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html
+  - https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+- id: D3-021
+  domain: D3
+  task: '3.3'
+  objective: Trigger workflows from data arrival
+  topic: eventbridge
+  services: [Amazon EventBridge, Amazon S3]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L07]
+  question: |
+    A retraining workflow should start whenever a new CSV file lands under the incoming/ prefix of a bucket, but not
+    when model artifacts are written to models/ in the same bucket. Which EventBridge event pattern element does
+    this?
+  options:
+    A: A rule with no pattern that matches all events
+    B: '"source": ["aws.sagemaker"]'
+    C: '"object": {"key": [{"prefix": "incoming/"}]} in the detail of an S3 Object Created rule'
+    D: '"detail-type": ["Object Deleted"]'
+  answer: C
+  explanation: |
+    With EventBridge notifications enabled on the bucket, a rule for Object Created events with a key prefix match
+    on incoming/ ignores writes to models/, avoiding a retraining loop.
+  why_wrong:
+    A: A rule must have a pattern or schedule; matching everything would also trigger on model writes.
+    B: S3 events have source aws.s3, not aws.sagemaker.
+    D: Deletion events are the wrong event type.
+  concept: Prefix matching in event patterns scopes triggers and prevents loops.
+  references:
+  - https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html
+  - https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+- id: D3-022
+  domain: D3
+  task: '3.3'
+  objective: Choose an orchestrator
+  topic: orchestration-choice
+  services: [Amazon SageMaker Pipelines, AWS Step Functions, Amazon MWAA]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D3-L06, D3-L07]
+  question: |
+    Which TWO statements about ML orchestration choices are correct? (Choose TWO.)
+  options:
+    A: Step Functions cannot call SageMaker
+    B: SageMaker Pipelines requires Apache Airflow
+    C: Step Functions orchestrates many AWS services directly and suits workflows that mix ML with non-ML steps
+    D: SageMaker Pipelines is ML-native, with lineage tracking, step caching and Model Registry integration
+    E: Amazon MWAA can only run SageMaker training jobs
+  answer: [C, D]
+  explanation: |
+    Pipelines focuses on ML workflows with built-in lineage and caching; Step Functions integrates with hundreds of
+    services, including SageMaker, Glue, Lambda and SNS.
+  why_wrong:
+    A: Step Functions has optimized SageMaker integrations (training, transform, endpoints).
+    B: Pipelines does not depend on Airflow.
+    E: MWAA runs any Apache Airflow DAG, including non-ML tasks.
+  concept: Pipelines for ML-native lineage; Step Functions for broad service orchestration; MWAA for Airflow shops.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/build-and-manage-steps-types.html
+
+- id: D3-023
+  domain: D3
+  task: '3.3'
+  objective: Deploy safely with guardrails
+  topic: deployment-guardrails
+  services: [Amazon SageMaker]
+  difficulty: hard
+  type: scenario
+  lessons: [D3-L08]
+  question: |
+    A team updates a production endpoint and wants 10% of traffic to move to the new fleet first, then the rest after
+    10 minutes, with automatic rollback if a CloudWatch alarm on 5XX errors fires. Which configuration fits?
+  options:
+    A: Delete the endpoint and create a new one
+    B: Shadow testing with no traffic shifting
+    C: Blue/green deployment with canary traffic shifting and auto-rollback alarms in the DeploymentConfig
+    D: Update the endpoint with no deployment configuration
+  answer: C
+  explanation: |
+    SageMaker deployment guardrails support blue/green updates with all-at-once, canary or linear traffic shifting,
+    a baking period, and rollback when specified alarms enter ALARM.
+  why_wrong:
+    A: Deleting the endpoint causes downtime and has no rollback.
+    B: Shadow tests never send user traffic to the new model, so they do not deploy it.
+    D: A default update shifts traffic without staged canary checks.
+  concept: Canary/linear shifting with alarm-based auto-rollback.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html
+
+- id: D3-024
+  domain: D3
+  task: '3.3'
+  objective: Build CI/CD for ML
+  topic: cicd
+  services: [AWS CodePipeline, AWS CodeBuild]
+  difficulty: medium
+  type: ordering
+  lessons: [D3-L08]
+  question: |
+    Order the stages of an ML deployment pipeline that promotes an approved model to production.
+  options:
+    A: Deploy to production with canary traffic shifting
+    B: Deploy the approved model package to a staging endpoint
+    C: Run integration and load tests against staging
+    D: Manual approval gate for production
+  answer: [B, C, D, A]
+  explanation: |
+    Deploy to staging, test it, require approval, then deploy to production gradually with rollback alarms.
+  why_wrong: {}
+  concept: Staging -> tests -> approval -> gradual production rollout.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html
+
+- id: D3-025
+  domain: D3
+  task: '3.3'
+  objective: Trigger retraining automatically
+  topic: automated-retraining
+  services: [Amazon SageMaker Model Monitor, Amazon EventBridge, Amazon SageMaker Pipelines]
+  difficulty: medium
+  type: architecture
+  lessons: [D3-L08, D4-L02]
+  question: |
+    A model should retrain automatically when Model Monitor detects significant feature drift. Which design fits
+    BEST?
+  options:
+    A: Retrain every hour regardless of drift
+    B: Increase the endpoint's instance count when drift appears
+    C: Disable Model Monitor to stop the alerts
+    D: A CloudWatch alarm on the drift metric (or an EventBridge rule) that starts the SageMaker training pipeline
+  answer: D
+  explanation: |
+    Model Monitor publishes drift metrics to CloudWatch. An alarm (or rule) starts the retraining pipeline, which
+    still goes through evaluation and approval before deployment.
+  why_wrong:
+    A: Fixed hourly retraining wastes compute and can deploy unvalidated models.
+    B: More instances add capacity; they do not fix a drifted model.
+    C: Disabling monitoring hides the problem.
+  concept: Drift metric -> alarm/event -> retraining pipeline with gates.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html
+
+- id: D3-026
+  domain: D3
+  task: '3.1'
+  objective: Choose FM deployment options
+  topic: fm-deployment
+  services: [Amazon Bedrock, Amazon SageMaker JumpStart]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L09]
+  question: |
+    A team needs a foundation model available through an API with no infrastructure to manage and pay-per-token
+    pricing for unpredictable traffic. Which option fits BEST?
+  options:
+    A: A JumpStart model on a dedicated GPU real-time endpoint
+    B: Bedrock Provisioned Throughput with a 6-month commitment
+    C: Amazon Bedrock on-demand inference
+    D: Train a model from scratch and host it on EC2
+  answer: C
+  explanation: |
+    Bedrock on-demand is serverless: you call the model API and pay per input and output token, with no instances.
+  why_wrong:
+    A: A dedicated endpoint bills per instance-hour and needs capacity management.
+    B: Provisioned Throughput suits steady high volume or custom models, not unpredictable traffic.
+    D: Training and self-hosting is the most effort.
+  concept: On-demand for variable traffic; provisioned for steady volume or custom models.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+
+- id: D3-027
+  domain: D3
+  task: '3.1'
+  objective: Serve customized models
+  topic: fm-deployment
+  services: [Amazon Bedrock]
+  difficulty: hard
+  type: multiple-choice
+  lessons: [D3-L09]
+  question: |
+    After fine-tuning a model in Amazon Bedrock, how is the custom model invoked for inference?
+  options:
+    A: Through Provisioned Throughput purchased for the custom model, or on-demand where the model supports custom model
+      on-demand inference
+    B: Through Amazon Comprehend
+    C: It is automatically available on-demand in every Region for every model
+    D: Only by exporting the weights to a laptop
+  answer: A
+  explanation: |
+    Custom models are invoked through Provisioned Throughput, and for some model families on-demand inference for
+    custom models is supported. Check the model's documentation for availability.
+  why_wrong:
+    B: Comprehend is a separate NLP service.
+    C: On-demand support for custom models is limited to specific models and Regions.
+    D: Bedrock serves custom models; exporting weights is not the inference path.
+  concept: Custom Bedrock models usually need Provisioned Throughput.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+
+- id: D3-028
+  domain: D3
+  task: '3.2'
+  objective: Build agents with tools
+  topic: agents
+  services: [Amazon Bedrock Agents, AWS Lambda]
+  difficulty: medium
+  type: scenario
+  lessons: [D3-L09]
+  question: |
+    A support assistant must look up order status in an internal API and create return labels, deciding which
+    action to call from the user's request. Which Bedrock capability fits BEST?
+  options:
+    A: Batch inference
+    B: A Bedrock agent with action groups backed by Lambda functions (with OpenAPI or function schemas)
+    C: A knowledge base only
+    D: A Guardrail with denied topics
+  answer: B
+  explanation: |
+    Agents use the FM to plan and call actions defined in action groups; Lambda functions implement the API calls.
+  why_wrong:
+    A: Batch inference processes prompts offline.
+    C: Knowledge bases retrieve documents; they do not call APIs.
+    D: Guardrails filter content; they do not take actions.
+  concept: Agents + action groups for tool use; knowledge bases for retrieval.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html
+
+- id: D3-029
+  domain: D3
+  task: '3.3'
+  objective: Manage prompts as versioned assets
+  topic: genaiops
+  services: [Amazon Bedrock Prompt Management]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L10]
+  question: |
+    Product teams edit prompts frequently and need versioning, variables and the ability to roll back to a known
+    good prompt without redeploying the application. Which capability should they use?
+  options:
+    A: Amazon Bedrock Prompt Management (prompt versions referenced by the application)
+    B: SageMaker Feature Store
+    C: Storing prompts in CloudWatch Logs
+    D: Hardcoding prompts in the Lambda function
+  answer: A
+  explanation: |
+    Prompt Management stores prompts with variables and immutable versions; applications reference a version, so a
+    rollback is a configuration change.
+  why_wrong:
+    B: Feature Store manages ML features.
+    C: Logs are for output, not managed prompt versions.
+    D: Hardcoded prompts require a redeploy for every change.
+  concept: Treat prompts as versioned artifacts.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html
+
+- id: D3-030
+  domain: D3
+  task: '3.3'
+  objective: Test prompts in CI
+  topic: genaiops
+  services: [Amazon Bedrock, AWS CodeBuild]
+  difficulty: hard
+  type: scenario
+  lessons: [D3-L10]
+  question: |
+    A prompt change improved tone but silently broke JSON output for 8% of requests in production. How should the
+    team prevent this in the future?
+  options:
+    A: Raise the model temperature
+    B: Switch to a larger model without tests
+    C: Review prompts only after customer complaints
+    D: Run a prompt regression suite in CI (fixed test inputs with schema and quality assertions) and block promotion
+      on failures
+  answer: D
+  explanation: |
+    A regression suite with representative inputs and assertions (valid JSON, required fields, judged quality)
+    catches regressions before a prompt version is promoted.
+  why_wrong:
+    A: Higher temperature makes outputs less consistent.
+    B: A larger model can regress too; changes still need tests.
+    C: Waiting for complaints lets failures reach users.
+  concept: Prompt changes need automated regression tests.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html
+
+- id: D3-031
+  domain: D3
+  task: '3.3'
+  objective: Keep knowledge bases fresh
+  topic: knowledge-base-refresh
+  services: [Amazon Bedrock Knowledge Bases, Amazon EventBridge]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D3-L10]
+  question: |
+    Documents in the S3 data source of a Bedrock knowledge base change several times a day. Answers still reflect
+    last week's versions. What is missing?
+  options:
+    A: A higher temperature
+    B: A larger embedding model
+    C: More chunk overlap
+    D: An ingestion job (data source sync) after changes, for example scheduled or triggered by S3 events
+  answer: D
+  explanation: |
+    Knowledge bases only see content that has been ingested. Start an ingestion job (StartIngestionJob) on a
+    schedule or when objects change.
+  why_wrong:
+    A: Temperature affects generation, not freshness.
+    B: The embedding model does not matter if new documents were never ingested.
+    C: Overlap changes chunking, not whether new files were indexed.
+  concept: Sync the data source to keep RAG answers current.
+  references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html
+
+- id: D3-032
+  domain: D3
+  task: '3.2'
+  objective: Provision resources for training securely and repeatably
+  topic: resource-provisioning
+  services: [Amazon SageMaker, AWS CloudFormation]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D3-L05, D3-L04]
+  question: |
+    Which TWO practices help provision ML compute cost-effectively and consistently? (Choose TWO.)
+  options:
+    A: Use the largest GPU instance for every job
+    B: Leave development endpoints running overnight in case they are needed
+    C: Create resources by hand in production to save time
+    D: Use SageMaker warm pools (KeepAlivePeriodInSeconds) for iterative training jobs that run back to back
+    E: Define training and endpoint configurations in IaC templates with parameters per environment
+  answer: [D, E]
+  explanation: |
+    IaC keeps configurations consistent and reviewable; warm pools reuse provisioned training infrastructure for
+    consecutive jobs, cutting start-up time.
+  why_wrong:
+    A: Oversized instances waste money; rightsize per workload.
+    B: Idle endpoints bill every hour.
+    C: Manual production changes cause drift and are not auditable.
+  concept: IaC for consistency; warm pools and rightsizing for efficiency.
+  references:
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html
+  - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html

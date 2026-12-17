@@ -27,7 +27,7 @@ from .database import Database
 
 UNOFFICIAL_NOTICE = (
     "Unofficial AWS-style practice questions written for this course. "
-    "They are not taken from, and do not reproduce, the real MLA-C01 exam."
+    "They are not taken from, and do not reproduce, the real MLA-C02 or MLA-C01 exams."
 )
 
 QUESTION_TYPES = {"multiple-choice", "multiple-response", "scenario", "architecture", "troubleshooting", "ordering"}

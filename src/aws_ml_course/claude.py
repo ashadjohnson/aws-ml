@@ -78,8 +78,8 @@ def explain_prompt(lesson: Lesson, parsed: ParsedLesson, section: int | None, le
         focus = "the whole lesson"
     ask = question or f"Explain {focus} so that I can apply it on the job and in the exam."
     return f"""You are a senior AWS machine learning engineer tutoring a learner for the
-AWS Certified Machine Learning Engineer - Associate exam (MLA-C02, which also
-covers every MLA-C01 objective).
+AWS Certified Machine Learning Engineer - Associate exam (MLA-C02; the course
+also keeps the depth of the retired MLA-C01 exam).
 
 Lesson: {lesson.id} - {lesson.title}
 Exam task statements: {', '.join(lesson.tasks)}

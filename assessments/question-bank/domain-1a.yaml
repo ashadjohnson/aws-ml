@@ -1,0 +1,484 @@
+# Domain 1 (part A): lessons D1-L01 to D1-L05.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D1-001
+  domain: D1
+  task: '1.1'
+  objective: Choose data formats that reduce storage and query cost
+  topic: data-formats
+  services: [Amazon S3, Amazon Athena]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D1-L01]
+  question: |
+    An analytics team runs Athena queries that select 4 columns out of 120 from 8 TB of JSON logs in S3.
+    Query cost is too high. Which change gives the LARGEST cost reduction for these queries?
+  options:
+    A: Compress the JSON files with gzip
+    B: Convert the data to Apache Parquet with Snappy compression
+    C: Move the objects to S3 Intelligent-Tiering
+    D: Split the JSON files into smaller 10 MB objects
+  answer: B
+  explanation: |
+    Athena bills per byte scanned. Parquet is columnar, so a query that needs 4 of 120 columns reads only those
+    column chunks, and Snappy compression shrinks them further. This typically cuts scanned bytes by well over 90%.
+  why_wrong:
+    A: Gzip reduces bytes, but every query still decompresses and reads all 120 columns; gzip files are also not splittable.
+    C: The storage class changes storage price, not the number of bytes Athena scans.
+    D: Smaller files add per-file overhead and do not reduce the bytes that must be read.
+  concept: Columnar formats let query engines skip columns; bytes scanned drives Athena cost.
+  references:
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html
+
+- id: D1-002
+  domain: D1
+  task: '1.1'
+  objective: Choose SageMaker training input modes
+  topic: training-input-modes
+  services: [Amazon SageMaker, Amazon S3]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L01]
+  question: |
+    A training job reads a 900 GB dataset of RecordIO files sequentially, once per epoch, from S3. Today it uses
+    File mode and spends 40 minutes downloading before the first step. The algorithm can consume a stream.
+    Which change MOST reduces start-up time without adding new infrastructure?
+  options:
+    A: Use Pipe mode (or FastFile mode) so data streams from S3 while training runs
+    B: Copy the dataset to an Amazon EFS file system
+    C: Use S3 Transfer Acceleration on the bucket
+    D: Increase the training instance's EBS volume size
+  answer: A
+  explanation: |
+    File mode copies the whole dataset to the instance volume before training starts. Pipe mode and FastFile mode
+    stream data from S3 on demand, so training starts almost immediately and no extra storage service is needed.
+  why_wrong:
+    B: EFS adds a new service to provision and populate, which the question rules out.
+    C: Transfer Acceleration speeds long-distance internet uploads to S3, not reads from S3 within a Region.
+    D: A bigger volume holds the data but the full download still happens before training starts.
+  concept: File mode downloads first; Pipe/FastFile stream from S3.
+  references:
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html
+
+- id: D1-003
+  domain: D1
+  task: '1.1'
+  objective: Select storage for high-throughput repeated reads
+  topic: training-storage
+  services: [Amazon FSx for Lustre, Amazon S3]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D1-L01]
+  question: |
+    A computer-vision team trains on the same 3 TB of small image files for 80 epochs across 16 GPU instances.
+    Profiling shows GPUs idle while waiting for data from S3. Which storage choice BEST fixes the I/O bottleneck?
+  options:
+    A: S3 Standard-Infrequent Access
+    B: A single larger EBS gp3 volume shared by all instances
+    C: Amazon FSx for Lustre linked to the S3 bucket
+    D: S3 Glacier Instant Retrieval
+  answer: C
+  explanation: |
+    FSx for Lustre is a parallel file system with high throughput and sub-millisecond latency. Linked to S3, it
+    lazy-loads objects once and serves every later epoch from the file system to all instances.
+  why_wrong:
+    A: Standard-IA lowers storage cost for rarely accessed data; it does not improve read throughput.
+    B: A gp3 volume attaches to one instance (Multi-Attach is limited to io1/io2) and is not a shared parallel file system.
+    D: Glacier Instant Retrieval is an archive tier with retrieval fees; it is the opposite of hot training data.
+  concept: Repeated high-throughput reads by many nodes point to FSx for Lustre.
+  references:
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html
+
+- id: D1-004
+  domain: D1
+  task: '1.1'
+  objective: Match built-in algorithm input formats
+  topic: algorithm-input-formats
+  services: [Amazon SageMaker]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D1-L01]
+  question: |
+    An engineer prepares CSV training data for the SageMaker built-in XGBoost algorithm. How must the file be laid out?
+  options:
+    A: Any column order, with a JSON schema file describing the target
+    B: Features only; the target is supplied in a separate CSV file
+    C: Target variable in the last column with a header row
+    D: Target variable in the first column and no header row
+  answer: D
+  explanation: |
+    For CSV input, SageMaker built-in algorithms such as XGBoost and Linear Learner expect the label in the first
+    column and no header row.
+  why_wrong:
+    A: Built-in algorithms do not read a separate schema file for CSV.
+    B: The label must be in the same CSV, in the first column.
+    C: A header row would be read as data, and the label must be first, not last.
+  concept: Built-in algorithm CSV convention is label first, no header.
+  references:
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html
+  - https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html
+
+- id: D1-005
+  domain: D1
+  task: '1.1'
+  objective: Choose between streaming ingestion services
+  topic: streaming-ingestion
+  services: [Amazon Data Firehose, Amazon Kinesis Data Streams]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L02]
+  question: |
+    Clickstream events must land in S3 as Parquet, partitioned by hour, for nightly training. The team wants no
+    servers or consumer applications to manage and can tolerate a few minutes of delay. Which solution fits BEST?
+  options:
+    A: Amazon MSK with a Kafka Connect cluster writing to S3
+    B: Amazon Data Firehose with record format conversion to Parquet and dynamic partitioning
+    C: Kinesis Data Streams with a custom consumer on EC2 that writes Parquet files
+    D: Amazon SQS with a Lambda function that writes each message to S3
+  answer: B
+  explanation: |
+    Firehose is fully managed delivery to S3. It buffers records (by size or time), converts JSON to Parquet or
+    ORC using a Glue Data Catalog schema, and can partition by keys such as event hour.
+  why_wrong:
+    A: MSK and Kafka Connect add clusters and connectors to run, more operational overhead than needed.
+    C: Works, but you must build, scale and operate the consumer, which the requirement rules out.
+    D: Writing one object per message creates millions of tiny JSON files, not partitioned Parquet.
+  concept: Firehose = managed buffering, format conversion and delivery; Data Streams = custom real-time consumers.
+  references:
+  - https://docs.aws.amazon.com/streams/latest/dev/introduction.html
+  - https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html
+
+- id: D1-006
+  domain: D1
+  task: '1.1'
+  objective: Size and reason about Kinesis Data Streams
+  topic: streaming-ingestion
+  services: [Amazon Kinesis Data Streams]
+  difficulty: hard
+  type: troubleshooting
+  lessons: [D1-L02]
+  question: |
+    A provisioned Kinesis data stream with 4 shards receives about 3,000 records per second of 1 KB each, keyed by
+    device_id. Producers see ProvisionedThroughputExceededException on some calls even though the total write rate
+    is below 4 MB/s. CloudWatch shows one shard near its limit and the others mostly idle. What is the MOST likely cause?
+  options:
+    A: Records larger than 1 MB are being rejected
+    B: The stream's retention period is too short
+    C: Consumers are not using enhanced fan-out
+    D: A few device IDs produce most of the traffic, creating a hot shard
+  answer: D
+  explanation: |
+    Each shard accepts up to 1 MB/s or 1,000 records/s of writes. The partition key decides the shard, so a skewed
+    key concentrates writes on one shard and throttles it while others are idle. Fixes include a higher-cardinality
+    or salted partition key, or splitting the hot shard (or on-demand mode).
+  why_wrong:
+    A: The records are 1 KB; and an oversized record fails with a different validation error.
+    B: Retention controls how long records are kept, not write throughput.
+    C: Enhanced fan-out improves read throughput per consumer; the error is on writes.
+  concept: Per-shard limits plus partition-key skew cause hot shards.
+  references:
+  - https://docs.aws.amazon.com/streams/latest/dev/introduction.html
+  - https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html
+
+- id: D1-007
+  domain: D1
+  task: '1.1'
+  objective: Choose batch ingestion and transfer services
+  topic: batch-ingestion
+  services: [AWS DataSync, AWS Snowball, AWS Database Migration Service]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D1-L02]
+  question: |
+    A company is moving ML data sources to AWS. Which TWO pairings of requirement and service are appropriate?
+    (Choose TWO.)
+  options:
+    A: Querying data in place in on-premises Oracle from Athena without moving it - AWS DataSync
+    B: Ongoing replication of an on-premises PostgreSQL database into S3 with change data capture - AWS DMS
+    C: Real-time ingestion of IoT telemetry at 50,000 events per second - AWS Snowball Edge
+    D: A one-time copy of 2 GB of CSV files from a laptop - AWS Database Migration Service
+    E: Scheduled sync of 40 TB from an on-premises NFS share to S3 over a 10 Gbps link - AWS DataSync
+  answer: [B, E]
+  explanation: |
+    DMS migrates databases and supports ongoing replication (CDC) into targets including S3. DataSync automates and
+    accelerates online transfers from NFS/SMB/HDFS to S3 on a schedule.
+  why_wrong:
+    A: DataSync copies data; querying in place would use Athena federated query connectors.
+    C: Snowball Edge is an offline physical transfer device, not a real-time streaming service.
+    D: DMS is for databases; a small file copy only needs the AWS CLI or console upload.
+  concept: DMS for databases and CDC; DataSync for online file transfers; Snowball for offline bulk.
+  references:
+  - https://docs.aws.amazon.com/streams/latest/dev/introduction.html
+  - https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html
+
+- id: D1-008
+  domain: D1
+  task: '1.1'
+  objective: Partition data lakes for pruning
+  topic: partitioning
+  services: [AWS Glue, Amazon Athena]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L03]
+  question: |
+    A data lake table is partitioned by year/month/day/hour/customer_id and holds millions of small Parquet files.
+    Athena queries that filter only by date have become slow even though few bytes are scanned. What is the BEST fix?
+  options:
+    A: Convert the Parquet files to CSV
+    B: Disable partition projection
+    C: Repartition by date only and compact the data into fewer, larger files (about 128 MB to 1 GB)
+    D: Add customer_id as a second-level partition before hour
+  answer: C
+  explanation: |
+    Over-partitioning on a high-cardinality key creates huge numbers of partitions and tiny files. Query planning
+    and per-file open costs then dominate. Partition on the columns you filter by and compact files.
+  why_wrong:
+    A: CSV removes columnar pruning and compression and increases bytes scanned.
+    B: Partition projection reduces metadata lookups for many partitions; disabling it makes planning slower.
+    D: Reordering keeps the high-cardinality key and the small-files problem.
+  concept: Partition on query filters with modest cardinality; avoid small files.
+  references:
+  - https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html
+  - https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html
+
+- id: D1-009
+  domain: D1
+  task: '1.1'
+  objective: Catalog data with AWS Glue crawlers
+  topic: glue-data-catalog
+  services: [AWS Glue, Amazon Athena]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D1-L03]
+  question: |
+    New partitions (dt=2026-12-01, dt=2026-12-02, ...) land in S3 daily for an existing Glue table. Athena queries
+    do not return the new days. Which action makes the new data queryable with the LEAST effort?
+  options:
+    A: Convert the table to an Athena view
+    B: Increase the Athena query timeout
+    C: Recreate the S3 bucket with versioning enabled
+    D: Run a Glue crawler (or MSCK REPAIR TABLE / ALTER TABLE ADD PARTITION) to register the new partitions
+  answer: D
+  explanation: |
+    Athena reads partitions from the Glue Data Catalog. New S3 prefixes are invisible until they are registered,
+    either by a crawler, MSCK REPAIR TABLE, ALTER TABLE ADD PARTITION, or partition projection.
+  why_wrong:
+    A: A view still reads from the table's registered partitions.
+    B: The query succeeds; it simply does not know about the new partitions.
+    C: Versioning does not register partitions in the catalog.
+  concept: The Data Catalog, not S3 listing, tells Athena which partitions exist.
+  references:
+  - https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html
+  - https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html
+
+- id: D1-010
+  domain: D1
+  task: '1.2'
+  objective: Choose a transformation engine
+  topic: etl-choice
+  services: [AWS Glue, Amazon EMR, Amazon SageMaker]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D1-L03, D1-L05]
+  question: |
+    A team needs a serverless Spark job that runs nightly to join three large S3 datasets, uses the Glue Data
+    Catalog, and should process only new files each night. Which option fits BEST?
+  options:
+    A: A long-running Amazon EMR cluster on EC2
+    B: A SageMaker real-time endpoint that transforms data on request
+    C: An AWS Glue ETL job with job bookmarks enabled
+    D: An AWS Lambda function processing all files in one invocation
+  answer: C
+  explanation: |
+    Glue ETL runs serverless Spark, integrates with the Data Catalog, and job bookmarks track processed data so
+    each run handles only new files.
+  why_wrong:
+    A: EMR on EC2 works but requires managing a cluster that sits idle between nightly runs.
+    B: Endpoints serve inference requests, not batch joins of large datasets.
+    D: Lambda has a 15-minute limit and limited memory; large Spark-style joins do not fit.
+  concept: Glue job bookmarks give incremental serverless ETL.
+  references:
+  - https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html
+  - https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html
+
+- id: D1-011
+  domain: D1
+  task: '1.3'
+  objective: Handle missing values appropriately
+  topic: missing-values
+  services: [Amazon SageMaker Data Wrangler]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L04]
+  question: |
+    In a churn dataset, 6% of income values are missing, and missingness is more common for customers who later
+    churned. The model is a gradient-boosted tree. What is the BEST way to handle the missing values?
+  options:
+    A: Impute with the mean computed on the full dataset including the test set
+    B: Impute with the training-set median and add a binary "income_missing" indicator feature
+    C: Drop every row with a missing income
+    D: Replace missing values with 0
+  answer: B
+  explanation: |
+    Missingness here carries signal (it correlates with the label), so an indicator preserves it, and a median
+    fitted on training data only is robust to skew and avoids leakage.
+  why_wrong:
+    A: Statistics computed with test data leak information into training.
+    C: Dropping rows discards 6% of data and removes the churn-correlated signal, biasing the sample.
+    D: Zero is a real income value; it distorts the distribution and confuses the model.
+  concept: Fit imputers on training data; keep informative missingness as a feature.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-data-insights.html
+
+- id: D1-012
+  domain: D1
+  task: '1.3'
+  objective: Detect and treat outliers
+  topic: outliers
+  services: [Amazon SageMaker Data Wrangler]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D1-L04]
+  question: |
+    A transaction_amount feature is heavily right-skewed with a few legitimate very large values. A linear model
+    is sensitive to them. Which transformation is MOST appropriate?
+  options:
+    A: Delete all rows above the 95th percentile
+    B: Replace the column with its mean
+    C: One-hot encode transaction_amount
+    D: Apply a log transform (log1p) to transaction_amount
+  answer: D
+  explanation: |
+    A log transform compresses the long right tail so large legitimate values no longer dominate a linear model,
+    while preserving their order.
+  why_wrong:
+    A: The large values are legitimate; deleting 5% of rows throws away valid and possibly important data.
+    B: Replacing with a constant removes the feature's information entirely.
+    C: One-hot encoding a continuous amount creates thousands of sparse, meaningless columns.
+  concept: Transform skewed features rather than delete legitimate extremes.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-data-insights.html
+
+- id: D1-013
+  domain: D1
+  task: '1.3'
+  objective: Find duplicate and inconsistent records
+  topic: data-cleaning
+  services: [AWS Glue DataBrew, AWS Glue]
+  difficulty: easy
+  type: multiple-response
+  lessons: [D1-L04]
+  question: |
+    Which TWO data-cleaning steps should run BEFORE the train/test split to avoid an over-optimistic evaluation?
+    (Choose TWO.)
+  options:
+    A: Standardize inconsistent category spellings (for example "US", "usa", "U.S.")
+    B: Choose the imputation median from all rows
+    C: Fit target encoding on all rows
+    D: Fit a StandardScaler on all rows
+    E: Remove exact duplicate records
+  answer: [A, E]
+  explanation: |
+    Deduplication and fixing spellings are deterministic clean-up that uses no statistics from the data, so they
+    are safe before splitting, and duplicates left in place can appear in both train and test.
+  why_wrong:
+    B: The median is a learned statistic; compute it on the training split only.
+    C: Target encoding uses labels; fitting on all rows leaks test labels into features.
+    D: Scalers learn mean and variance; fit them on the training split only.
+  concept: Deterministic cleaning before the split; learned transforms after, fitted on train.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-data-insights.html
+
+- id: D1-014
+  domain: D1
+  task: '1.2'
+  objective: Run scalable preprocessing with SageMaker Processing
+  topic: sagemaker-processing
+  services: [Amazon SageMaker Processing]
+  difficulty: medium
+  type: scenario
+  lessons: [D1-L05]
+  question: |
+    A scikit-learn preprocessing script must run over 500 Parquet files (one per store). Runtime on a single
+    instance is 6 hours. How can the engineer parallelize it with SageMaker Processing with minimal code changes?
+  options:
+    A: Convert the script to a SageMaker training job
+    B: Enable network isolation on the processing job
+    C: Use multiple instances and set the S3 input's s3_data_distribution_type to ShardedByS3Key
+    D: Use one larger instance and set s3_data_distribution_type to FullyReplicated
+  answer: C
+  explanation: |
+    With ShardedByS3Key, each instance in the processing job receives a different subset of the input objects, so
+    an unchanged per-file script processes the data in parallel across instances.
+  why_wrong:
+    A: Training jobs are for model training; it would not parallelize the script by itself.
+    B: Network isolation is a security control and has no effect on parallelism.
+    D: FullyReplicated copies every file to every instance, so each one would redo the whole job.
+  concept: ShardedByS3Key splits input objects across processing instances.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/use-spark-processing-container.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html
+
+- id: D1-015
+  domain: D1
+  task: '1.2'
+  objective: Pick the right tool for Spark-scale processing
+  topic: emr-spark
+  services: [Amazon EMR, AWS Glue, Amazon SageMaker]
+  difficulty: hard
+  type: architecture
+  lessons: [D1-L05]
+  question: |
+    A team runs a 200-node Spark job with custom native libraries and specific Spark tuning parameters for 10 hours
+    every day. They want to minimize compute cost and keep full control of the cluster configuration. Which option
+    is MOST suitable?
+  options:
+    A: AWS Glue ETL with the maximum number of DPUs
+    B: Amazon EMR with a mix of On-Demand core nodes and Spot task nodes
+    C: AWS Lambda functions orchestrated by Step Functions
+    D: SageMaker Processing with the built-in scikit-learn container
+  answer: B
+  explanation: |
+    EMR gives full control over the Spark configuration, bootstrap actions for native libraries and instance types,
+    and Spot task nodes cut cost for long daily jobs while On-Demand core nodes protect HDFS and stability.
+  why_wrong:
+    A: Glue is serverless with less control over the environment and native libraries; long large jobs can cost more.
+    C: Lambda's 15-minute limit and stateless model do not fit a 10-hour Spark job.
+    D: The scikit-learn container is single-node Python, not distributed Spark.
+  concept: EMR for control and long-running large Spark; Glue for serverless ETL.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/use-spark-processing-container.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html
+
+- id: D1-016
+  domain: D1
+  task: '1.2'
+  objective: Order the steps of a preprocessing workflow
+  topic: preprocessing-workflow
+  services: [Amazon SageMaker Processing, Amazon S3]
+  difficulty: medium
+  type: ordering
+  lessons: [D1-L05, D1-L09]
+  question: |
+    Put these preprocessing steps in the correct order for a supervised model.
+  options:
+    A: Fit the scaler and encoders on the training split
+    B: Remove duplicates and fix inconsistent category values
+    C: Split the data into train, validation and test sets
+    D: Apply the fitted transformers to validation and test sets
+  answer: [B, C, A, D]
+  explanation: |
+    Deterministic cleaning first, then split, then fit learned transformers on training data only, then apply the
+    same fitted transformers to the other splits. This prevents leakage.
+  why_wrong: {}
+  concept: Clean, split, fit on train, transform the rest.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/use-spark-processing-container.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html

@@ -1,0 +1,512 @@
+# Domain 4 (part A): lessons D4-L01 to D4-L04.
+# Unofficial AWS-style practice questions written for this course.
+questions:
+
+- id: D4-001
+  domain: D4
+  task: '4.1'
+  objective: Configure Model Monitor prerequisites
+  topic: model-monitor
+  services: [Amazon SageMaker Model Monitor]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D4-L01]
+  question: |
+    A team wants a scheduled data-quality monitor on a real-time endpoint. Which TWO things must be in place?
+    (Choose TWO.)
+  options:
+    A: A Clarify SHAP baseline
+    B: Ground-truth labels for every request
+    C: Data capture enabled on the endpoint configuration
+    D: A baseline (statistics.json and constraints.json) computed from the training data
+    E: A multi-model endpoint
+  answer: [C, D]
+  explanation: |
+    Data quality monitoring compares captured inputs with a baseline built from training data. Ground truth is
+    needed for model quality monitoring, not data quality.
+  why_wrong:
+    A: A SHAP baseline is for feature attribution drift monitoring.
+    B: Labels are required for model quality monitoring only.
+    E: Any real-time endpoint can be monitored; MME is not required.
+  concept: Data quality monitor = data capture + baseline + schedule.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-capture.html
+
+- id: D4-002
+  domain: D4
+  task: '4.1'
+  objective: Distinguish types of drift
+  topic: drift
+  services: [Amazon SageMaker Model Monitor]
+  difficulty: medium
+  type: scenario
+  lessons: [D4-L01]
+  question: |
+    A credit model's input distributions are unchanged, but after an economic shock the same inputs now lead to
+    different default rates, and precision drops. Which kind of drift is this, and which monitor detects it?
+  options:
+    A: Data drift; detect it with the data quality monitor
+    B: No drift; the drop is caused by latency
+    C: Training-serving skew; detect it with Inference Recommender
+    D: Concept drift; detect it with model quality monitoring using ground-truth labels
+  answer: D
+  explanation: |
+    When P(y|x) changes while P(x) does not, it is concept drift. Only comparing predictions with actual outcomes
+    (model quality monitoring with ground truth) reveals it.
+  why_wrong:
+    A: Input distributions are unchanged, so a data quality monitor would show nothing.
+    B: Latency does not change precision.
+    C: Inference Recommender benchmarks instances; it does not detect drift.
+  concept: Data drift = P(x) changes; concept drift = P(y|x) changes.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-capture.html
+
+- id: D4-003
+  domain: D4
+  task: '4.1'
+  objective: Quantify distribution shift
+  topic: drift-metrics
+  services: [Amazon SageMaker Model Monitor]
+  difficulty: hard
+  type: multiple-choice
+  lessons: [D4-L01]
+  question: |
+    With 200,000 requests per day, a two-sample KS test flags almost every feature as drifted (p < 0.001), even
+    for tiny shifts that do not affect the model. What is a better basis for alerting?
+  options:
+    A: Alert on every p-value below 0.05
+    B: Lower the p-value threshold to 0.5
+    C: An effect-size measure such as PSI or a distance threshold, tuned to shifts that matter
+    D: Stop monitoring numeric features
+  answer: C
+  explanation: |
+    With large samples, statistical tests detect even negligible differences. Distance or effect-size metrics (PSI,
+    Model Monitor's baseline drift distance) let you alert on practically meaningful shifts.
+  why_wrong:
+    A: This produces even more alerts on negligible changes.
+    B: A higher threshold makes tests flag more features, not fewer.
+    D: Dropping monitoring hides real drift.
+  concept: Use effect sizes, not p-values alone, at large sample sizes.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-capture.html
+
+- id: D4-004
+  domain: D4
+  task: '4.1'
+  objective: Monitor bias and attribution drift
+  topic: model-monitor
+  services: [Amazon SageMaker Model Monitor, Amazon SageMaker Clarify]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L01]
+  question: |
+    A lender wants to be alerted if the ranking of features driving predictions changes significantly in production.
+    Which monitor type addresses this?
+  options:
+    A: Data quality monitoring
+    B: AWS Config rule
+    C: Feature attribution drift monitoring (Clarify-based) in Model Monitor
+    D: CloudWatch CPUUtilization alarm
+  answer: C
+  explanation: |
+    Feature attribution drift monitoring compares SHAP-based attributions of live data with a baseline and alerts
+    when the importance ranking shifts.
+  why_wrong:
+    A: Data quality compares feature distributions, not attributions.
+    B: AWS Config tracks resource configuration compliance.
+    D: CPU metrics are infrastructure health, unrelated to explanations.
+  concept: Four monitor types - data quality, model quality, bias drift and feature attribution drift.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-capture.html
+
+- id: D4-005
+  domain: D4
+  task: '4.1'
+  objective: Compare model variants online
+  topic: ab-testing
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D4-L02]
+  question: |
+    A team wants to send 10% of live traffic to a challenger model and 90% to the champion on the same endpoint and
+    compare business metrics over two weeks. How should this be configured?
+  options:
+    A: Two separate endpoints with DNS round robin
+    B: A shadow variant
+    C: Two production variants with initial weights 9 and 1 (90/10) on one endpoint
+    D: Batch Transform on last month's data
+  answer: C
+  explanation: |
+    Production variants on one endpoint split traffic by weight and report per-variant CloudWatch metrics; weights
+    can be updated without redeploying.
+  why_wrong:
+    A: DNS round robin is harder to control and lacks per-variant metrics.
+    B: Shadow variants do not serve responses to users, so business outcomes cannot be compared.
+    D: Offline data does not test live user behavior.
+  concept: Production variants with weights for A/B tests.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-ab-testing.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+
+- id: D4-006
+  domain: D4
+  task: '4.1'
+  objective: Measure model quality with delayed labels
+  topic: model-quality
+  services: [Amazon SageMaker Model Monitor]
+  difficulty: hard
+  type: troubleshooting
+  lessons: [D4-L02]
+  question: |
+    A model quality monitoring schedule reports no metrics even though data capture is enabled and requests are
+    flowing. Labels arrive in S3 three days later. What is the MOST likely issue?
+  options:
+    A: Model quality monitoring only works for regression
+    B: The baseline statistics file is too large
+    C: Ground-truth records are not merged with captured predictions, because inference IDs do not match or labels are
+      not in the expected S3 location
+    D: The endpoint has too few instances
+  answer: C
+  explanation: |
+    Model quality monitoring joins captured predictions with ground truth using an inference ID (or event ID). If
+    the IDs or the ground-truth S3 prefix are wrong, there is nothing to evaluate.
+  why_wrong:
+    A: Model quality monitoring supports regression, binary and multiclass problems.
+    B: Baseline size does not stop the merge job.
+    D: Instance count does not affect merging labels.
+  concept: Model quality = captured predictions joined with ground truth by ID.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-ab-testing.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+
+- id: D4-007
+  domain: D4
+  task: '4.1'
+  objective: Design retraining triggers
+  topic: retraining-triggers
+  services: [Amazon CloudWatch, Amazon SageMaker Pipelines]
+  difficulty: medium
+  type: multiple-response
+  lessons: [D4-L02]
+  question: |
+    Which TWO are sound triggers for an automated retraining pipeline? (Choose TWO.)
+  options:
+    A: A schedule aligned with known seasonality of the data, plus evaluation gates before deployment
+    B: Every individual prediction request
+    C: A CloudWatch alarm when model quality (for example F1 from model quality monitoring) falls below a threshold
+    D: A developer's laptop restarting
+    E: Any change in endpoint latency
+  answer: [A, C]
+  explanation: |
+    Metric-based triggers react to measured degradation; scheduled retraining suits known seasonality. Both should
+    feed a pipeline with evaluation and approval gates.
+  why_wrong:
+    B: Retraining per request is wasteful and unstable.
+    D: Unrelated to model performance.
+    E: Latency changes relate to infrastructure, not model accuracy.
+  concept: Retrain on measured degradation or known seasonality, behind gates.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-ab-testing.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+
+- id: D4-008
+  domain: D4
+  task: '4.2'
+  objective: Interpret SageMaker endpoint metrics
+  topic: cloudwatch-metrics
+  services: [Amazon CloudWatch, Amazon SageMaker]
+  difficulty: medium
+  type: troubleshooting
+  lessons: [D4-L03]
+  question: |
+    End-to-end latency for an endpoint rose from 80 ms to 400 ms. CloudWatch shows ModelLatency unchanged and
+    OverheadLatency much higher. Where should the team look first?
+  options:
+    A: Outside the model code - request payload size, serialization, network path or the SageMaker request handling overhead
+    B: The training dataset
+    C: The model's algorithm, which became slower
+    D: The model's hyperparameters
+  answer: A
+  explanation: |
+    ModelLatency is time spent in the container responding to the request; OverheadLatency is time spent by
+    SageMaker outside the model (for example request processing and payload transfer). Unchanged model latency
+    points away from the model code.
+  why_wrong:
+    B: Training data does not affect live request overhead.
+    C: ModelLatency is unchanged, so the model is not slower.
+    D: Hyperparameters affect the model, whose latency is unchanged.
+  concept: ModelLatency vs OverheadLatency localizes the problem.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/logging-cloudwatch.html
+
+- id: D4-009
+  domain: D4
+  task: '4.2'
+  objective: Investigate with logs
+  topic: logs-insights
+  services: [Amazon CloudWatch Logs]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L03]
+  question: |
+    An engineer needs to find the most common error messages from an inference container's logs over the last 6
+    hours, grouped and counted, without exporting the logs. Which tool fits BEST?
+  options:
+    A: CloudWatch Logs Insights with a filter and stats count(*) by message query
+    B: AWS Cost Explorer
+    C: AWS CloudTrail event history
+    D: Amazon S3 Inventory
+  answer: A
+  explanation: |
+    Logs Insights runs interactive queries (filter, parse, stats, sort) over log groups in place.
+  why_wrong:
+    B: Cost Explorer analyzes spending.
+    C: CloudTrail records AWS API calls, not application log lines.
+    D: S3 Inventory lists objects in a bucket.
+  concept: Logs Insights for ad hoc log analysis; CloudTrail for API activity.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/logging-cloudwatch.html
+
+- id: D4-010
+  domain: D4
+  task: '4.3'
+  objective: Audit API activity
+  topic: cloudtrail
+  services: [AWS CloudTrail]
+  difficulty: easy
+  type: multiple-choice
+  lessons: [D4-L03]
+  question: |
+    A production endpoint was deleted unexpectedly. Which service shows who called DeleteEndpoint and when?
+  options:
+    A: SageMaker Model Monitor
+    B: Amazon CloudWatch metrics
+    C: AWS CloudTrail
+    D: AWS X-Ray
+  answer: C
+  explanation: |
+    CloudTrail records management API calls with the caller identity, time, source IP and parameters.
+  why_wrong:
+    A: Model Monitor analyzes inference data.
+    B: Metrics show numeric time series, not who made API calls.
+    D: X-Ray traces requests through applications.
+  concept: CloudTrail answers "who did what, when".
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/logging-cloudwatch.html
+
+- id: D4-011
+  domain: D4
+  task: '4.2'
+  objective: Reduce alert noise
+  topic: alarms
+  services: [Amazon CloudWatch]
+  difficulty: hard
+  type: scenario
+  lessons: [D4-L03]
+  question: |
+    On-call engineers are paged dozens of times a week by single-datapoint error spikes that resolve on their own.
+    Real incidents show both elevated errors and elevated latency for several minutes. What should be changed?
+  options:
+    A: Delete the alarms
+    B: Page on every log line containing ERROR
+    C: Lower the error threshold to zero
+    D: Use M-out-of-N datapoints on the error and latency alarms and page only from a composite alarm that requires both
+  answer: D
+  explanation: |
+    M-of-N evaluation ignores brief blips, and a composite alarm combining error and latency conditions pages only
+    when the real incident signature appears.
+  why_wrong:
+    A: Removing alarms leaves incidents undetected.
+    B: Paging on every error line is the noisiest option.
+    C: A zero threshold creates even more pages.
+  concept: M-of-N and composite alarms reduce alert fatigue.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/logging-cloudwatch.html
+
+- id: D4-012
+  domain: D4
+  task: '4.2'
+  objective: Trace distributed requests
+  topic: tracing
+  services: [AWS X-Ray]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L03]
+  question: |
+    A request passes through API Gateway, a Lambda function, a SageMaker endpoint and DynamoDB. Users report slow
+    responses. Which service shows how long each hop takes for individual requests?
+  options:
+    A: AWS X-Ray (or CloudWatch Application Signals tracing)
+    B: Amazon Inspector
+    C: AWS Config
+    D: AWS Trusted Advisor
+  answer: A
+  explanation: |
+    Distributed tracing records segments for each service in a request, so you can see which hop adds latency.
+  why_wrong:
+    B: Inspector scans for software vulnerabilities.
+    C: Config tracks resource configuration changes.
+    D: Trusted Advisor gives account-level best-practice checks.
+  concept: Tracing finds the slow hop in a multi-service request.
+  references:
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/logging-cloudwatch.html
+
+- id: D4-013
+  domain: D4
+  task: '4.2'
+  objective: Rightsize endpoints
+  topic: cost-optimization
+  services: [Amazon SageMaker, AWS Compute Optimizer]
+  difficulty: medium
+  type: scenario
+  lessons: [D4-L04]
+  question: |
+    A real-time endpoint runs 4 x ml.g5.2xlarge instances 24/7. GPU utilization averages 8% and traffic is steady.
+    The latency target has plenty of headroom. What should be done FIRST to reduce cost?
+  options:
+    A: Load test and move to fewer or smaller instances (or CPU/Inferentia) that still meet the latency target
+    B: Enable data capture at 100%
+    C: Switch to Spot instances for the real-time endpoint
+    D: Add two more instances for safety
+  answer: A
+  explanation: |
+    Low utilization with latency headroom means the endpoint is over-provisioned. Benchmark smaller or fewer
+    instances (Inference Recommender helps) and rightsize.
+  why_wrong:
+    B: Data capture adds storage cost and does not reduce compute.
+    C: Real-time endpoints do not run on Spot capacity.
+    D: More instances increase cost.
+  concept: Rightsize from utilization data before buying commitments.
+  references:
+  - https://aws.amazon.com/sagemaker/pricing/
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html
+
+- id: D4-014
+  domain: D4
+  task: '4.2'
+  objective: Use pricing commitments
+  topic: cost-optimization
+  services: [Amazon SageMaker, Savings Plans]
+  difficulty: medium
+  type: multiple-choice
+  lessons: [D4-L04]
+  question: |
+    After rightsizing, a company's SageMaker usage is steady at about $20,000 per month across training, notebooks
+    and endpoints and will continue for years. Which option lowers cost without changing workloads?
+  options:
+    A: EC2 Reserved Instances for the endpoints
+    B: Managed Spot training for the endpoints
+    C: S3 Glacier for model artifacts in use
+    D: A SageMaker Savings Plan (1- or 3-year commitment)
+  answer: D
+  explanation: |
+    SageMaker Savings Plans apply to eligible SageMaker usage (training, hosting, notebooks, processing) in exchange
+    for a usage commitment.
+  why_wrong:
+    A: EC2 RIs do not apply to SageMaker ml.* instances.
+    B: Spot applies to training jobs, not real-time endpoints.
+    C: Artifacts in active use should not be in an archive tier.
+  concept: SageMaker Savings Plans for steady SageMaker usage.
+  references:
+  - https://aws.amazon.com/sagemaker/pricing/
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html
+
+- id: D4-015
+  domain: D4
+  task: '4.2'
+  objective: Attribute and control spend
+  topic: cost-governance
+  services: [AWS Budgets, AWS Cost Explorer]
+  difficulty: easy
+  type: multiple-response
+  lessons: [D4-L04]
+  question: |
+    Finance wants ML costs broken down by team and an alert when a team's monthly spend is forecast to exceed its
+    limit. Which TWO actions achieve this? (Choose TWO.)
+  options:
+    A: Create AWS Budgets per team tag with forecast-based alerts
+    B: Turn on S3 Transfer Acceleration
+    C: Use larger instances so fewer resources need tags
+    D: Apply a team cost allocation tag to SageMaker resources and activate it in Billing
+    E: Enable VPC Flow Logs
+  answer: [A, D]
+  explanation: |
+    Activated cost allocation tags let Cost Explorer and Budgets group spend by team, and Budgets can alert on actual
+    or forecast amounts.
+  why_wrong:
+    B: Transfer Acceleration speeds uploads; it adds cost.
+    C: Instance size does not replace cost attribution.
+    E: Flow logs record network traffic, not cost by team.
+  concept: Tags + Budgets for cost attribution and alerts.
+  references:
+  - https://aws.amazon.com/sagemaker/pricing/
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html
+
+- id: D4-016
+  domain: D4
+  task: '4.2'
+  objective: Stop paying for idle resources
+  topic: cost-optimization
+  services: [Amazon SageMaker]
+  difficulty: medium
+  type: scenario
+  lessons: [D4-L04]
+  question: |
+    A monthly bill review shows dev endpoints and Studio apps running every night and weekend with no traffic. Which
+    approach reduces this waste with the LEAST ongoing effort?
+  options:
+    A: Ask developers to remember to stop resources
+    B: Move dev endpoints to larger instances
+    C: Use serverless or asynchronous endpoints that scale to zero for dev, and Studio idle shutdown (lifecycle configuration)
+    D: Buy a 3-year Savings Plan to cover the idle time
+  answer: C
+  explanation: |
+    Scale-to-zero endpoint options and automatic idle shutdown remove idle cost without relying on people.
+  why_wrong:
+    A: Manual reminders are unreliable.
+    B: Larger instances raise idle cost.
+    D: A commitment discounts usage but still pays for idle capacity.
+  concept: Automate idle shutdown; prefer scale-to-zero for sporadic workloads.
+  references:
+  - https://aws.amazon.com/sagemaker/pricing/
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html
+
+- id: D4-017
+  domain: D4
+  task: '4.2'
+  objective: Optimize inference performance
+  topic: inference-optimization
+  services: [AWS Inferentia, Amazon SageMaker]
+  difficulty: hard
+  type: multiple-choice
+  lessons: [D4-L04]
+  question: |
+    A high-volume transformer inference workload on GPU instances needs lower cost per inference. The team can
+    compile the model with the AWS Neuron SDK. Which instance family is designed for this?
+  options:
+    A: T3 burstable instances
+    B: Inf2 (AWS Inferentia2)
+    C: Trn1 for inference only
+    D: X2 memory-optimized instances
+  answer: B
+  explanation: |
+    Inferentia2-based Inf2 instances are purpose-built for high-throughput, low-cost deep learning inference with
+    models compiled by the Neuron SDK.
+  why_wrong:
+    A: Burstable CPU instances are not suited to high-volume transformer inference.
+    C: Trainium (Trn1) is designed for training; Inferentia is the inference chip.
+    D: Memory-optimized instances target in-memory databases, not accelerated inference.
+  concept: Inferentia for inference cost; Trainium for training cost.
+  references:
+  - https://aws.amazon.com/sagemaker/pricing/
+  - https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html
