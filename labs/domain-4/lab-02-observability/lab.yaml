@@ -1,0 +1,41 @@
+id: D4-L03-LAB
+title: Investigate an inference incident with EMF logs, Logs Insights-style queries and CloudWatch alarms
+domain: D4
+lesson: D4-L03
+estimated_minutes: 50
+billable: false
+objectives:
+  - Emit Embedded Metric Format (EMF) logs that become CloudWatch metrics without extra API calls
+  - Compute p50/p99 latency and error rate per 5-minute period from raw logs
+  - Use filter/stats/sort queries (CloudWatch Logs Insights syntax) to isolate the root cause
+  - Evaluate static, M-out-of-N and composite alarms and see why composite alarms reduce noisy pages
+  - Write an incident report with a timeline, root cause and remediation
+  - Optionally create a CloudWatch dashboard and alarms for one of your endpoints
+prerequisites:
+  - Lesson D4-L03 (and D4-L01)
+  - "Optional AWS step: a SageMaker endpoint of your own (for example from D3-L01-LAB)"
+packages: [numpy, boto3 (optional AWS step)]
+aws_permissions:
+  - cloudwatch:PutDashboard, cloudwatch:DeleteDashboards, cloudwatch:PutMetricAlarm, cloudwatch:PutCompositeAlarm, cloudwatch:DeleteAlarms
+steps:
+  - name: Simulate 3 hours of inference traffic with an incident (EMF logs)
+    run: python src/service_sim.py
+  - name: Extract 5-minute metrics (p50, p99, error rate)
+    run: python src/metrics.py
+  - name: Run the Logs Insights investigation queries
+    run: python src/insights.py
+  - name: Evaluate alarms and write the incident report
+    run: python src/alarms.py
+  - name: Create a dashboard and alarms for your endpoint
+    run: python src/cloudwatch_aws.py --create
+    aws: true
+    billable: true
+    creates: ["CloudWatch dashboard {prefix}-endpoint-health and 3 alarms (about $0.30/month; dashboards free up to 3 per account)"]
+validate: python validate.py
+cleanup:
+  local: python -m aws_ml_course.labkit clean
+  aws: python src/cloudwatch_aws.py --delete
+expected_output: |
+  p99 jumps from ~120 ms to ~1,400 ms and the error rate from ~0% to ~20% when v8 is deployed at +95 minutes.
+  Insights: 528 ValueErrors, all on v8, about monthly_fee '$39.00'; successful v8 requests keep a normal p99.
+  Alarms: error-rate-any fires repeatedly on background timeouts; the composite page-oncall alarm fires once, about 10 minutes after the deployment.
